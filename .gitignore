@@ -431,6 +431,10 @@ test-results/
 # Mac bundle stuff
 *.dmg
 *.app
+!src/AgentPet.App/
+!src/AgentPet.App/**
+/src/AgentPet.App/bin/
+/src/AgentPet.App/obj/
 
 # content below from: https://github.com/github/gitignore/blob/master/Global/macOS.gitignore
 # General
