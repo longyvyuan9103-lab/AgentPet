@@ -1,0 +1,12 @@
+{
+  "id": "claude-warm",
+  "displayName": "Claude Warm",
+  "license": "MIT",
+  "source": "Derived from momo-OwO-qwq/DeepSeek-Whale-Pet",
+  "images": {
+    "default": "ClaudeDSniang1.png",
+    "thinking": "ClaudeDSniang02.png",
+    "done": "ClaudeDSniang-happy.png",
+    "error": "ClaudeDSniang-sad.png"
+  }
+}

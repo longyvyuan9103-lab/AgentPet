@@ -1,0 +1,12 @@
+{
+  "id": "deepseek-whale",
+  "displayName": "DeepSeek Whale",
+  "license": "MIT",
+  "source": "https://github.com/momo-OwO-qwq/DeepSeek-Whale-Pet",
+  "images": {
+    "default": "DSniang1.png",
+    "thinking": "DSniang02.png",
+    "done": "DSniang-happy.png",
+    "error": "DSniang-sad.png"
+  }
+}

@@ -1,0 +1,108 @@
+# Architecture
+
+## Identity dimensions
+
+```text
+Agent:    ClaudeCode | Codex
+Provider: local | DeepSeek | Anthropic | OpenAI | custom gateway
+Model:    concrete model identifier from logs
+Activity: idle | thinking | working | waiting | done | error | limit
+```
+
+The character is chosen from model and provider. Activity chooses an animation
+within the character.
+
+## Runtime flow
+
+```text
+Codex JSONL -----------\
+Claude JSONL ------------> parsers -> normalized events
+Future agent hooks -----/
+                                  |
+                                  v
+                         session tracker
+                         usage ledger
+                         theme resolver
+                                  |
+                                  v
+                       WPF pet and tray UI
+```
+
+## Modules
+
+- `AgentPet.Core`: platform-independent domain and state machine.
+- `AgentPet.Adapters.*`: untrusted local log parsing.
+- `AgentPet.Providers`: optional quota/balance adapters.
+- `AgentPet.Skins`: skin manifest and package validation.
+- `AgentPet.App`: Windows UI and local integration.
+
+## Timing
+
+- File changes are debounced for 300 ms.
+- The debounce must coalesce events without unbounded reset while a file is
+  continuously written.
+- Log-only Phase 0 uses a conservative idle timeout because long-running tools
+  can be silent; Hooks will provide precise waiting and completion later.
+- When sessions use different models, the most recently active session chooses
+  the current character and the badge shows the total session count.
+- Future provider balance requests should be no more frequent than once per
+  minute unless the provider documents stricter or looser requirements.
+
+## Persistence
+
+- File offsets are stored by a hash of the absolute log path.
+- File fingerprints are persisted with the offsets. On restart, a changed
+  fingerprint resets the cursor before any saved offset is restored.
+- Checkpoint merging preserves offset, fingerprint, and parser metadata for
+  files that were not visited during the current run. Missing-file removal
+  records the hashed key so it is pruned on the next successful save.
+- The checkpoint contains offsets, processed response/message IDs, and at most
+  60 days of aggregated usage.
+- Checkpoints are written as one atomically replaced JSON document.
+- Parser context and active session summaries are persisted alongside offsets.
+- The file-head warm-up remains a compatibility fallback when no parser context
+  exists.
+- Reconciliation only stats known files and schedules reads after meaningful
+  length or write-time changes.
+- Unreadable files use bounded exponential backoff.
+- File replacement is detected using creation time and a prefix fingerprint.
+- The fingerprint hashes the first complete line, or the first 64 KiB when the
+  first line is longer, so large Codex session metadata remains content-sensitive.
+- The fingerprint includes file creation time. A backup or synchronization tool
+  that restores a file with a new creation time may cause one harmless full
+  re-read; persisted dedupe keys prevent double counting.
+- Fallback usage keys include that fingerprint so a keyless usage row at the
+  same byte offset in a replaced file is not mistaken for the old row.
+- Checkpoints carry a monotonically increasing in-process generation; the save
+  gate refuses to overwrite a newer generation with an older snapshot.
+- A corrupt checkpoint is archived and replaced rather than blocking startup.
+- `DiscoveryStartDate` is an opt-in diagnostics boundary for replaying historical
+  transcripts without changing the normal "today" startup filter.
+- Known limitation: a file deleted while the application was not running cannot
+  be matched to its persisted path hash, so its small checkpoint entry may
+  remain indefinitely. Entries are removed when an in-process cursor observes
+  the deletion. This does not affect current-day accounting.
+- Phase 0 accepts WPF's system-level DPI behavior and does not enable mandatory
+  PerMonitorV2. Mixed-DPI secondary displays may therefore use bitmap scaling.
+  Community skin decode width follows the current pet size and DPI to reduce
+  avoidable blur on a single monitor.
+- Window position persistence is deferred to Phase 1. When added, positions
+  must be clamped to the current virtual screen bounds.
+- The visible window size is derived from the current pet size and, while open,
+  the measured bubble size. Resizing keeps the bottom-right anchor stable so
+  changing size does not visually relocate the pet.
+- Drag and resize operations clamp the window inside the current desktop work
+  area. The bubble auto-hides after five seconds and the window shrinks back to
+  the pet surface.
+- Dragging uses a single pointer-delta loop; WPF `DragMove` is not combined with
+  concurrent position clamping, which previously caused flicker and jumps.
+- The bubble overlaps the pet's top edge instead of occupying a separate full
+  row. Transparent margin is excluded from the screen-edge calculation, so the
+  visible pet can reach all work-area edges without hiding below the taskbar.
+- Costs are estimated from separately stored input, cache-read, cache-write,
+  and output counts. The estimator never bills cache-hit Tokens at the full
+  input rate, and its built-in rates are reference estimates until
+  provider-specific gateway pricing is supplied.
+- A lightweight window-title probe treats a visible `Claude` desktop window as
+  an external presence state. This changes the displayed agent/skin but does not
+  claim access to Claude Desktop usage or billing.
