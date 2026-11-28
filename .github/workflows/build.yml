@@ -4,14 +4,31 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
-      - run: dotnet restore AgentPet.sln
-      - run: dotnet build AgentPet.sln --no-restore
-      - run: dotnet test AgentPet.sln --no-build --no-restore
+          dotnet-version: 8.0.428
+
+      - name: Show .NET environment
+        run: dotnet --info
+
+      - name: Restore
+        run: dotnet restore AgentPet.sln --configfile NuGet.Config --verbosity normal
+
+      - name: Build
+        run: dotnet build AgentPet.sln --no-restore
+
+      - name: Test
+        run: dotnet test AgentPet.sln --no-build --no-restore
