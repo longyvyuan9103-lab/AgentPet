@@ -28,6 +28,14 @@ This repository is in Phase 0. The current vertical slice includes:
 Provider balance queries, confirmed task hooks, skin imports, installers, and
 release branding are not implemented yet.
 
+## Project continuity
+
+Contributors and coding agents should start with:
+
+- [AGENTS.md](AGENTS.md) for durable collaboration, privacy, and release rules.
+- [docs/project-state.md](docs/project-state.md) for the current milestone,
+  verified capabilities, known limitations, and next priorities.
+
 ## Preview
 
 | Speech bubble | Settings |
