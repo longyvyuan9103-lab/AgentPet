@@ -4,6 +4,10 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Hardened checkpoint recovery with semantic validation, archival of unsupported
+  or malformed state, and overwrite protection when archival fails.
+- Redacted diagnostics paths and exception messages and clean automatically
+  generated diagnostic state files.
 - Added the initial modular solution structure.
 - Added Codex and Claude JSONL parsers.
 - Added session tracking and model-to-theme resolution.

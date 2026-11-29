@@ -81,6 +81,131 @@ public sealed class MonitorStateStoreTests
         }
     }
 
+    [Theory]
+    [InlineData("""{"version":1,"sessions":null}""")]
+    [InlineData("""{"version":1,"usage":null}""")]
+    [InlineData("""{"version":1,"fileOffsets":null}""")]
+    [InlineData("""{"version":1,"fileFingerprints":null}""")]
+    [InlineData("""{"version":1,"parserContexts":null}""")]
+    [InlineData("""{"version":1,"sessions":[null]}""")]
+    [InlineData("""{"version":1,"usage":[null]}""")]
+    [InlineData("""{"version":1,"parserContexts":{"file":null}}""")]
+    [InlineData("""{"version":1,"parserContexts":{"file":{"agent":0,"sessionId":"s","turnModels":null}}}""")]
+    public void Load_SemanticallyInvalidCheckpointIsArchivedAndRebuilt(
+        string json)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "state.json");
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(path, json);
+            var store = new MonitorStateStore(path);
+
+            var checkpoint = store.Load();
+
+            Assert.Empty(checkpoint.FileOffsets);
+            Assert.Empty(checkpoint.FileFingerprints);
+            Assert.Empty(checkpoint.Sessions);
+            Assert.Empty(checkpoint.Usage);
+            Assert.Empty(checkpoint.ParserContexts);
+            Assert.False(File.Exists(path));
+            Assert.Single(
+                Directory.EnumerateFiles(directory, "state.json.corrupt-*"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_NullSeenDedupeKeysIsNormalizedToEmpty()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "state.json");
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(path, """{"version":1,"seenDedupeKeys":null}""");
+            var store = new MonitorStateStore(path);
+
+            var checkpoint = store.Load();
+
+            Assert.Empty(checkpoint.SeenDedupeKeys);
+            Assert.True(File.Exists(path));
+            Assert.Empty(
+                Directory.EnumerateFiles(directory, "state.json.corrupt-*"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_UnsupportedVersionIsArchivedWithoutOverwritingIt()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "state.json");
+        try
+        {
+            Directory.CreateDirectory(directory);
+            const string unsupported = """{"version":2,"sessions":[]}""";
+            File.WriteAllText(path, unsupported);
+            var store = new MonitorStateStore(path);
+
+            var checkpoint = store.Load();
+
+            Assert.Equal(1, checkpoint.Version);
+            Assert.False(File.Exists(path));
+            var archived = Assert.Single(
+                Directory.EnumerateFiles(directory, "state.json.corrupt-*"));
+            Assert.Equal(unsupported, File.ReadAllText(archived));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_GenerationAtMaximumIsArchived()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "state.json");
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(
+                path,
+                $$"""{"version":1,"generation":{{long.MaxValue}}}""");
+            var store = new MonitorStateStore(path);
+
+            var checkpoint = store.Load();
+
+            Assert.Equal(0, checkpoint.Generation);
+            Assert.Single(
+                Directory.EnumerateFiles(directory, "state.json.corrupt-*"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     [Fact]
     public void Save_WhenReplacementFails_RemovesTemporaryFile()
     {
