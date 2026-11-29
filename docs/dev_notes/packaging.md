@@ -18,7 +18,7 @@ reproducible path.
 From the repository root:
 
 ```powershell
-pwsh scripts/package.ps1 -Version 0.1.0-alpha.1
+pwsh scripts/package.ps1 -Version 0.1.0-alpha.2
 ```
 
 The equivalent direct command is:

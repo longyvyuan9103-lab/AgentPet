@@ -182,6 +182,8 @@ The first public build is an alpha. Download the ZIP from GitHub Releases,
 extract it to a local folder, and run the launcher included in that release.
 The published `v0.1.0-alpha.1` archive still uses the historical `AgentPet`
 file names; packages produced from this source use `SessionPaws` names.
+The current source version is `0.1.0-alpha.2`; it remains unpublished until
+the corresponding GitHub Release and asset verification are completed.
 
 The app stores local settings and checkpoints under
 `%LOCALAPPDATA%\SessionPaws`. A first SessionPaws startup copies an existing
