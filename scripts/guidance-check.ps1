@@ -170,13 +170,26 @@ foreach ($relativePath in $trackedTextFiles) {
 
 foreach ($arguments in @(
     @("diff", "--check"),
-    @("diff", "--cached", "--check"),
-    @("show", "--check", "--format=", "HEAD")
+    @("diff", "--cached", "--check")
 )) {
     $diffCheck = & git -C $RepositoryRoot @arguments 2>&1
     if ($LASTEXITCODE -ne 0) {
         Add-Failure "git $($arguments -join ' ') failed: $($diffCheck -join ' ')"
     }
+}
+
+$shallowOutput = & git -C $RepositoryRoot rev-parse --is-shallow-repository 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Add-Failure "Could not determine whether the repository is shallow."
+}
+elseif (($shallowOutput -join "").Trim() -ne "true") {
+    $headCheck = & git -C $RepositoryRoot show --check --format= HEAD 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Add-Failure "git show --check --format= HEAD failed: $($headCheck -join ' ')"
+    }
+}
+else {
+    Write-Output "[SKIP] HEAD whitespace check requires parent history; repository is shallow."
 }
 
 $adapterFiles = @(

@@ -25,6 +25,11 @@
 - Acquired the worktree lease.
 - Added explicit successful process exits and a dedicated exit-contract probe
   to each PowerShell regression suite.
+- Identified that the default shallow Actions checkout made `git show --check
+  HEAD` treat the boundary commit as a new root commit and report historical
+  whitespace.
+- Added a shallow-checkout-aware guidance check, full-history CI checkout, and
+  a shallow-clone regression fixture.
 
 ## Verification commands and actual results
 
@@ -38,6 +43,8 @@
   0 errors.
 - Portable .NET 8 `dotnet test AgentPet.sln --no-build --no-restore`: 102
   tests passed, 0 failed.
+- `pwsh -NoProfile -File tests/guidance-check.Tests.ps1`: 9 assertions passed
+  after the shallow-checkout fix.
 - GitHub Actions screenshot: the step printed all 24 passing assertions and
   then reported process exit code 1.
 
@@ -55,7 +62,7 @@
 
 ## Unverified or blocked behavior
 
-- Remote CI and remote branch synchronization remain unverified.
+- The next remote CI run and final branch synchronization remain unverified.
 
 ## Pending operations
 

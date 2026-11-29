@@ -32,9 +32,12 @@ function Set-FixtureFile {
 }
 
 function Invoke-Check {
-    param([switch]$RequireReleasedLease)
+    param(
+        [string]$Repository = $fixture,
+        [switch]$RequireReleasedLease
+    )
 
-    $arguments = @("-NoProfile", "-File", $guidanceCheck, "-RepositoryRoot", $fixture)
+    $arguments = @("-NoProfile", "-File", $guidanceCheck, "-RepositoryRoot", $Repository)
     if ($RequireReleasedLease) {
         $arguments += "-RequireReleasedLease"
     }
@@ -143,6 +146,34 @@ Keep Phase 0 limited
 '@
     $result = Invoke-Check
     Assert-True ($result.ExitCode -ne 0) "stale guidance is rejected"
+
+    Set-FixtureFile "docs/ai/agent-guidance.md" @'
+# Rules
+
+## Authority and source of truth
+## Evidence and assumption discipline
+## Worktree ownership
+## Authorization and side effects
+## Privacy boundaries
+## Release gates
+'@
+    Set-FixtureFile "legacy-whitespace.txt" "historical line   "
+    & git -C $fixture add .
+    & git -C $fixture commit -q -m "legacy whitespace"
+    if ($LASTEXITCODE -ne 0) { throw "Could not commit shallow-clone fixture history." }
+    Set-FixtureFile "README.md" "# Readme`n`nshallow checkout tip"
+    & git -C $fixture add README.md
+    & git -C $fixture commit -q -m "shallow checkout tip"
+    if ($LASTEXITCODE -ne 0) { throw "Could not commit shallow-clone fixture tip." }
+
+    $shallowFixture = Join-Path $suiteRoot "shallow"
+    & git clone -q --depth 1 --no-local $fixture $shallowFixture
+    if ($LASTEXITCODE -ne 0) { throw "Could not create shallow guidance fixture." }
+    & git -C $shallowFixture rev-parse --verify --quiet "HEAD^" 2>$null
+    Assert-True ($LASTEXITCODE -ne 0) "shallow fixture has no parent commit"
+    $result = Invoke-Check -Repository $shallowFixture -RequireReleasedLease
+    Assert-True ($result.ExitCode -eq 0) `
+        "shallow checkout does not treat unavailable history as a new root commit"
 
     Write-Output "Guidance check tests passed: $testsRun assertions."
 }

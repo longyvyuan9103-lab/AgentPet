@@ -24,7 +24,7 @@ This file is the compact recovery point for new tasks.
 - Release status: public pre-release
 - Windows CI: green for remote `main` at `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Automated tests: 102 C# tests, 27 release-preflight assertions, 24
-  worktree-lease assertions, and 7 guidance-consistency assertions
+  worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
 
@@ -47,6 +47,9 @@ This file is the compact recovery point for new tasks.
 - The Windows CI workflow runs all PowerShell regression suites after the C#
   build and tests. Each suite explicitly returns success after expected negative
   assertions so the Actions wrapper cannot misread a stale `LASTEXITCODE`.
+- Guidance validation checks current working-tree changes independently of
+  checkout depth, skips tip-commit whitespace validation only when parent
+  history is unavailable, and CI fetches full history for the stricter check.
 - Agent guidance uses one authoritative contract, an explicit worktree lease,
   separated runtime/development privacy boundaries, exact-SHA release gates, and
   a self-contained packet for independent Claude/GPT review.
