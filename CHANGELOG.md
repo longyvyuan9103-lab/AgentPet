@@ -49,3 +49,32 @@ All notable changes to this project will be documented here.
 - Reworked the settings experience and pet context menu with a unified deep-sea
   visual system, live preview cards, accessible controls, and progressive
   thought-bubble tails.
+- Added a release preflight that verifies repository cleanliness, branch and
+  remote synchronization, privacy-safe Git identity, solution project tracking,
+  ignored build output, build/tests, and release tag targets.
+- Hardened the agent contract with worktree leasing, explicit authorization and
+  privacy scopes, environment isolation, exact-commit release gates, and a
+  self-contained Claude/GPT guidance-review packet.
+- Reconciled independent Claude and GPT review findings into an atomic worktree
+  lease, strict release mode, task/recovery templates, mechanical guidance
+  checks, runtime data-minimization rules, and SHA-bound release evidence.
+- Completed a second-round review pass with immutable lease allowlists, dirty
+  baseline tracking, rename-safe path validation, recovery evidence, renewals,
+  candidate-SHA locking, and explicit separation between local preflight and
+  full release evidence.
+- Added evidence-and-assumption discipline plus a durable Codex self-reflection
+  covering confirmed defects, implicit defaults, and preventive regressions.
+- Hardened WPF startup and shutdown, settings persistence, log monitoring,
+  tray menu disposal, skin manifest error handling, and diagnostics failure
+  reporting.
+- Disabled unsupported WPF trimming, enabled single-file compression, and made
+  community skins opt-in for packaging.
+- Added development notes, packaging instructions, a WPF `.gitignore` template,
+  and a reusable README template.
+- Audited dependencies and dead fields, removed the unused app-to-provider
+  project reference and two write-only cursor fields, and retained test-only
+  packages that are needed for execution or optional coverage.
+- Consolidated the full AgentPet agent contract into
+  `docs/ai/agent-guidance.md`; root Codex/Claude/Cursor files now remain only as
+  minimal discovery entry points, and the redundant Claude handoff file was
+  removed.

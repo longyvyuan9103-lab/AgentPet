@@ -4,6 +4,16 @@ Last verified: 2026-11-29 Asia/Shanghai
 
 This file is the compact recovery point for new tasks.
 
+## Status model
+
+- Implementation: Phase 0 is substantially complete; Phase 1 is not started.
+- Automated verification: the existing C# suite passes and the release,
+  guidance, and lease automation have dedicated PowerShell regression suites.
+- Manual/environment verification: several GUI, mixed-DPI, performance, live
+  rotation, and provider-billing gates remain open.
+- Release: `v0.1.0-alpha.1` is published. The current guidance and automation
+  candidate has not been committed or remotely verified.
+
 ## Release
 
 - Version: `v0.1.0-alpha.1`
@@ -11,12 +21,13 @@ This file is the compact recovery point for new tasks.
 - Release: https://github.com/longyvyuan9103-lab/AgentPet/releases/tag/v0.1.0-alpha.1
 - Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Release status: public pre-release
-- Windows CI: green
-- Automated tests: 98
+- Windows CI: green for remote `main` at `c3732111d7622f1c1db518d03fb86db1ff7fd344`
+- Automated tests: 102 C# tests, 24 release-preflight assertions, 24
+  worktree-lease assertions, and 7 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
 
-## Verified working
+## Implementation and automated verification
 
 - Incremental Codex and Claude Code JSONL parsing.
 - Session, model, provider, and activity tracking.
@@ -29,15 +40,45 @@ This file is the compact recovery point for new tasks.
 - Branded context menu clamped to the current screen work area.
 - Deep-sea dashboard settings with live preview and capsule toggles.
 - Self-contained Windows x64 release and installed application.
+- Release preflight checks for clean worktree, branch/remote parity, private Git
+  identity, solution project tracking, ignored output, build/tests, and tag
+  targets.
+- The Windows CI workflow is configured to run the release-preflight regression
+  suite after the C# build and tests; this local change is not remotely verified
+  yet.
+- Agent guidance uses one authoritative contract, an explicit worktree lease,
+  separated runtime/development privacy boundaries, exact-SHA release gates, and
+  a self-contained packet for independent Claude/GPT review.
+- Independent GPT and Claude reviews were completed and reconciled in
+  `work/collab/20261128-1747-agent-guidance-three-way-codex.md`.
+- A Codex self-reflection pass now records confirmed implementation defects,
+  unverified assumptions, and the preventive rules/tests added for each.
+- Startup, settings, monitoring, tray disposal, skin-manifest path handling, and
+  diagnostics now fail closed or degrade with user-facing messages instead of
+  allowing recoverable I/O/native failures to escape.
+- The packaging script now defaults to official assets without community skins,
+  keeps WPF trimming disabled, and enables single-file compression.
+- The app no longer references the unused provider project at runtime; the
+  provider contract remains in the solution for Phase 1.
+- Agent guidance now has one canonical file at `docs/ai/agent-guidance.md`;
+  root `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules/` are thin discovery
+  entry points. The redundant `CLAUDE_HANDOFF.md` was merged and removed.
+
+## Open manual and environment verification
+
+- Measure idle and active CPU/memory against the documented thresholds.
+- Visually verify bubble timing, live size preview, transparency, drag
+  smoothness, and taskbar clearance on the target desktop.
+- Verify Claude Desktop switching, mixed-agent switching, and mixed-DPI
+  behavior on suitable hardware or record a user-approved waiver.
+- Verify live file replacement/rotation and reconcile provider billing.
 
 ## Current local locations
 
-- Source repository:
-  `C:\Users\Lenovo\Documents\Codex\2026-11-24\https-github-com-mattpocock-skills-https\outputs\agentpet`
-- Installed application:
-  `C:\Users\Lenovo\Apps\AgentPet\AgentPet-0.1.0-alpha.1-win-x64`
-- ZIP backup:
-  `C:\Users\Lenovo\Desktop\桌宠项目迭代包\AgentPet-0.1.0-alpha.1-win-x64.zip`
+- Source repository: `<source-repo>`; resolve it with
+  `git rev-parse --show-toplevel`.
+- Installed application: `<install-dir>\AgentPet-0.1.0-alpha.1-win-x64`.
+- ZIP backup: `<backup-dir>\AgentPet-0.1.0-alpha.1-win-x64.zip`.
 
 The source path is temporary but currently contains the known build environment.
 Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
@@ -61,15 +102,31 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - GitHub Topics have not yet been saved successfully.
 - Early Git history contains a placeholder author and a public Gmail address.
 - The machine has .NET runtimes but no permanent .NET 8 SDK.
+- The second-round Claude/GPT findings were reconciled locally; a targeted
+  confirmation review, remote push, and successful CI run still remain.
+- The current candidate is committed on `codex/security-guidance-hardening` but
+  is not pushed or remotely verified.
+- Structural guidance checks cannot detect arbitrary natural-language policy
+  contradictions; semantic review remains required.
+- Provider balance credentials and user-consent handling require product design
+  before implementation.
+- `docs/privacy-allowlist.md` is provisional and requires user approval before
+  adding fields; the current listed fields match the parser implementation.
+- The revised packaging command could not be fully published locally because the
+  isolated SDK/cache lacks `win-x64` self-contained runtime packs and the NuGet
+  source is unreachable.
 
 ## Next priorities
 
 1. Finish repo metadata and decide whether to clean early commit authors.
-2. Add automated release preflight that compares solution projects to Git.
-3. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
-4. Reconcile one real usage day with APINebula/DeepSeek billing.
-5. Complete performance and high-DPI/manual acceptance gates.
-6. Add installer, updater, code signing, and release automation.
+2. Push the feature branch, open a pull request, and run the targeted
+   confirmation review before merge.
+3. Verify the release preflight and guidance checks in GitHub CI, then integrate
+   the full gate into a protected release workflow.
+4. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
+5. Reconcile one real usage day with APINebula/DeepSeek billing.
+6. Complete performance and high-DPI/manual acceptance gates.
+7. Add installer, updater, code signing, and release automation.
 
 ## New-task prompt
 
@@ -83,6 +140,11 @@ docs/acceptance.md, and docs/licensing-risk.md before changing code.
 Check git status, current branch, remote synchronization, and CI state. Follow
 the privacy and release rules in AGENTS.md. Keep the task scoped to one feature,
 fix root causes, add regression tests, and report verified and unverified work.
+
+Use scripts/worktree-lease.ps1 to claim the worktree before editing. Create a
+task-recovery record from work/collab/task-recovery-template.md. Do not commit,
+push, create or move tags, create Releases, install dependencies, or modify
+global configuration unless the current user request explicitly authorizes it.
 
 Task scope: <single concrete milestone>
 ```
