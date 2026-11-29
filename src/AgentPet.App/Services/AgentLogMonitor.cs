@@ -835,23 +835,33 @@ public sealed class AgentLogMonitor : IDisposable
 
     private static string NormalizeSessionId(AgentKind agent, string sessionId)
     {
-        if (sessionId.StartsWith("sha256:", StringComparison.Ordinal))
+        if (AgentMetadata.IsNormalizedSha256(sessionId))
         {
             return sessionId;
         }
 
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{agent}:{sessionId}"));
+        var boundedSessionId = AgentMetadata.NormalizeLabel(
+            sessionId,
+            "unknown",
+            AgentMetadata.MaxSessionIdLength);
+        var hash = SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{agent}:{boundedSessionId}"));
         return $"sha256:{Convert.ToHexString(hash)}";
     }
 
     private static string NormalizeDedupeKey(string dedupeKey)
     {
-        if (dedupeKey.StartsWith("sha256:", StringComparison.Ordinal))
+        if (AgentMetadata.IsNormalizedSha256(dedupeKey))
         {
             return dedupeKey;
         }
 
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(dedupeKey));
+        var boundedDedupeKey = AgentMetadata.NormalizeLabel(
+            dedupeKey,
+            "unknown",
+            AgentMetadata.MaxResponseIdLength * 2);
+        var hash = SHA256.HashData(
+            Encoding.UTF8.GetBytes(boundedDedupeKey));
         return $"sha256:{Convert.ToHexString(hash)}";
     }
 

@@ -10,9 +10,10 @@ public sealed class ClaudeEventParser
 
     public ClaudeEventParser(string? fallbackSessionId = null)
     {
-        _sessionId = string.IsNullOrWhiteSpace(fallbackSessionId)
-            ? "claude-unknown"
-            : fallbackSessionId;
+        _sessionId = AgentMetadata.NormalizeLabel(
+            fallbackSessionId,
+            "claude-unknown",
+            AgentMetadata.MaxSessionIdLength);
     }
 
     public AgentEvent? ParseLine(
@@ -32,10 +33,11 @@ public sealed class ClaudeEventParser
         }
 
         var type = root.GetStringOrNull("type");
-        _sessionId =
+        _sessionId = AgentMetadata.NormalizeLabel(
             root.GetStringOrNull("sessionId") ??
-            root.GetStringOrNull("session_id") ??
-            _sessionId;
+            root.GetStringOrNull("session_id"),
+            _sessionId,
+            AgentMetadata.MaxSessionIdLength);
         var timestamp = root.GetTimestampOr(fallbackTimestamp);
 
         if (type == "user")
@@ -74,7 +76,9 @@ public sealed class ClaudeEventParser
             return null;
         }
 
-        var model = message.GetStringOrNull("model");
+        var model = AgentMetadata.NormalizeOptionalLabel(
+            message.GetStringOrNull("model"),
+            AgentMetadata.MaxModelLength);
         var usage = TokenUsage.Zero;
         if (message.TryGetProperty("usage", out var usageElement) &&
             usageElement.ValueKind == JsonValueKind.Object)
@@ -89,12 +93,17 @@ public sealed class ClaudeEventParser
                 CacheWriteInputTokens: cacheCreate,
                 OutputTokens: output,
                 ReasoningOutputTokens: 0,
-                TotalTokens: input + cacheCreate + cacheRead + output);
+                TotalTokens: TokenUsage.ComputeTotal(
+                    input,
+                    cacheCreate,
+                    cacheRead,
+                    output));
         }
 
-        var messageId =
+        var messageId = AgentMetadata.NormalizeOptionalLabel(
             message.GetStringOrNull("id") ??
-            root.GetStringOrNull("uuid");
+            root.GetStringOrNull("uuid"),
+            AgentMetadata.MaxResponseIdLength);
 
         return new AgentEvent(
             AgentKind.ClaudeCode,

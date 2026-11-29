@@ -81,6 +81,12 @@ Future agent hooks -----/
   re-read; persisted dedupe keys prevent double counting.
 - Fallback usage keys include that fingerprint so a keyless usage row at the
   same byte offset in a replaced file is not mistaken for the old row.
+- Untrusted labels and numeric counters are bounded at adapter/core boundaries;
+  SessionTracker, UsageLedger, and checkpoint restore enforce collection limits.
+- Persisted session and deduplication identities use validated SHA-256 forms;
+  malformed `sha256:` prefixes are re-hashed rather than accepted verbatim.
+- Timestamp replay is clamped to a bounded window, and cumulative Token
+  arithmetic saturates instead of overflowing.
 - Checkpoints carry a monotonically increasing in-process generation; the save
   gate refuses to overwrite a newer generation with an older snapshot.
 - A corrupt checkpoint is archived and replaced rather than blocking startup.

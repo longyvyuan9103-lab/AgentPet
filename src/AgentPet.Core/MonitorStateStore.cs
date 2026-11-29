@@ -5,6 +5,10 @@ namespace AgentPet.Core;
 
 public sealed class MonitorStateStore
 {
+    private const int MaxFileEntries = 100_000;
+    private const int MaxParserContexts = 100_000;
+    private const int MaxTurnModelsPerContext = 10_000;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -161,7 +165,19 @@ public sealed class MonitorStateStore
             checkpoint.FileFingerprints is null ||
             checkpoint.Usage is null ||
             checkpoint.Sessions is null ||
-            checkpoint.ParserContexts is null)
+            checkpoint.ParserContexts is null ||
+            checkpoint.FileOffsets.Count > MaxFileEntries ||
+            checkpoint.FileFingerprints.Count > MaxFileEntries ||
+            (checkpoint.SeenDedupeKeys?.Count ?? 0) > UsageLedger.MaxDedupeKeys ||
+            checkpoint.Usage.Count > UsageLedger.MaxAggregateKeys ||
+            checkpoint.Sessions.Count > SessionTracker.MaxRetainedSessions ||
+            checkpoint.ParserContexts.Count > MaxParserContexts)
+        {
+            return null;
+        }
+        if (checkpoint.SeenDedupeKeys is not null &&
+            checkpoint.SeenDedupeKeys.Any(
+                static key => !AgentMetadata.IsNormalizedSha256(key)))
         {
             return null;
         }
@@ -169,7 +185,9 @@ public sealed class MonitorStateStore
         var fileOffsets = new Dictionary<string, long>(StringComparer.Ordinal);
         foreach (var pair in checkpoint.FileOffsets)
         {
-            if (string.IsNullOrWhiteSpace(pair.Key) || pair.Value < 0)
+            if (string.IsNullOrWhiteSpace(pair.Key) ||
+                pair.Key.Length > 64 ||
+                pair.Value < 0)
             {
                 return null;
             }
@@ -181,6 +199,7 @@ public sealed class MonitorStateStore
         foreach (var pair in checkpoint.FileFingerprints)
         {
             if (string.IsNullOrWhiteSpace(pair.Key) ||
+                pair.Key.Length > 64 ||
                 string.IsNullOrWhiteSpace(pair.Value))
             {
                 return null;
@@ -194,7 +213,13 @@ public sealed class MonitorStateStore
         {
             if (session is null ||
                 !Enum.IsDefined(session.Agent) ||
-                string.IsNullOrWhiteSpace(session.SessionId))
+                !AgentMetadata.IsNormalizedSha256(session.SessionId) ||
+                !IsNormalizedOptionalLabel(
+                    session.Model,
+                    AgentMetadata.MaxModelLength) ||
+                !IsNormalizedOptionalLabel(
+                    session.Provider,
+                    AgentMetadata.MaxProviderLength))
             {
                 return null;
             }
@@ -208,7 +233,16 @@ public sealed class MonitorStateStore
             if (aggregate is null ||
                 !Enum.IsDefined(aggregate.Agent) ||
                 string.IsNullOrWhiteSpace(aggregate.Provider) ||
-                string.IsNullOrWhiteSpace(aggregate.Model))
+                string.IsNullOrWhiteSpace(aggregate.Model) ||
+                aggregate.Provider != AgentMetadata.NormalizeLabel(
+                    aggregate.Provider,
+                    "unknown",
+                    AgentMetadata.MaxProviderLength) ||
+                aggregate.Model != AgentMetadata.NormalizeLabel(
+                    aggregate.Model,
+                    "unknown",
+                    AgentMetadata.MaxModelLength) ||
+                !aggregate.Usage.IsValid)
             {
                 return null;
             }
@@ -223,8 +257,15 @@ public sealed class MonitorStateStore
             if (string.IsNullOrWhiteSpace(pair.Key) ||
                 pair.Value is null ||
                 !Enum.IsDefined(pair.Value.Agent) ||
-                string.IsNullOrWhiteSpace(pair.Value.SessionId) ||
-                pair.Value.TurnModels is null)
+                !AgentMetadata.IsNormalizedSha256(pair.Value.SessionId) ||
+                pair.Value.TurnModels is null ||
+                pair.Value.TurnModels.Count > MaxTurnModelsPerContext ||
+                !IsNormalizedOptionalLabel(
+                    pair.Value.Model,
+                    AgentMetadata.MaxModelLength) ||
+                !IsNormalizedOptionalLabel(
+                    pair.Value.Provider,
+                    AgentMetadata.MaxProviderLength))
             {
                 return null;
             }
@@ -233,7 +274,14 @@ public sealed class MonitorStateStore
             foreach (var model in pair.Value.TurnModels)
             {
                 if (string.IsNullOrWhiteSpace(model.Key) ||
-                    string.IsNullOrWhiteSpace(model.Value))
+                    model.Key != AgentMetadata.NormalizeLabel(
+                        model.Key,
+                        "unknown",
+                        AgentMetadata.MaxTurnIdLength) ||
+                    model.Value != AgentMetadata.NormalizeLabel(
+                        model.Value,
+                        "unknown",
+                        AgentMetadata.MaxModelLength))
                 {
                     return null;
                 }
@@ -257,14 +305,18 @@ public sealed class MonitorStateStore
             Generation = checkpoint.Generation,
             FileOffsets = fileOffsets,
             FileFingerprints = fileFingerprints,
-            SeenDedupeKeys = checkpoint.SeenDedupeKeys?
-                .Where(static key => !string.IsNullOrWhiteSpace(key))
-                .ToList() ?? [],
+            SeenDedupeKeys = checkpoint.SeenDedupeKeys?.ToList() ?? [],
             Usage = usage,
             Sessions = sessions,
             ParserContexts = parserContexts,
         };
     }
+
+    private static bool IsNormalizedOptionalLabel(
+        string? value,
+        int maxLength) =>
+        value is null ||
+        value == AgentMetadata.NormalizeOptionalLabel(value, maxLength);
 
     private static void TryDeleteTemporaryFile(string path)
     {

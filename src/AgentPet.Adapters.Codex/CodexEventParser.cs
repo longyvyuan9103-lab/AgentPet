@@ -14,9 +14,10 @@ public sealed class CodexEventParser
 
     public CodexEventParser(string? fallbackSessionId = null)
     {
-        _sessionId = string.IsNullOrWhiteSpace(fallbackSessionId)
-            ? "codex-unknown"
-            : fallbackSessionId;
+        _sessionId = AgentMetadata.NormalizeLabel(
+            fallbackSessionId,
+            "codex-unknown",
+            AgentMetadata.MaxSessionIdLength);
     }
 
     public AgentEvent? ParseLine(
@@ -90,11 +91,14 @@ public sealed class CodexEventParser
         JsonElement payload,
         DateTimeOffset timestamp)
     {
-        _sessionId =
+        _sessionId = AgentMetadata.NormalizeLabel(
             payload.GetStringOrNull("id") ??
-            payload.GetStringOrNull("session_id") ??
-            _sessionId;
-        _provider = payload.GetStringOrNull("model_provider") ?? _provider;
+            payload.GetStringOrNull("session_id"),
+            _sessionId,
+            AgentMetadata.MaxSessionIdLength);
+        _provider = AgentMetadata.NormalizeOptionalLabel(
+            payload.GetStringOrNull("model_provider") ?? _provider,
+            AgentMetadata.MaxProviderLength);
 
         return null;
     }
@@ -103,8 +107,12 @@ public sealed class CodexEventParser
         JsonElement payload,
         DateTimeOffset timestamp)
     {
-        var turnId = payload.GetStringOrNull("turn_id");
-        var model = payload.GetStringOrNull("model");
+        var turnId = AgentMetadata.NormalizeOptionalLabel(
+            payload.GetStringOrNull("turn_id"),
+            AgentMetadata.MaxTurnIdLength);
+        var model = AgentMetadata.NormalizeOptionalLabel(
+            payload.GetStringOrNull("model"),
+            AgentMetadata.MaxModelLength);
         if (!string.IsNullOrWhiteSpace(model))
         {
             _sessionModel = model;
@@ -153,19 +161,33 @@ public sealed class CodexEventParser
                 timestamp);
         }
 
-        var turnId = payload.GetStringOrNull("turn_id");
+        var turnId = AgentMetadata.NormalizeOptionalLabel(
+            payload.GetStringOrNull("turn_id"),
+            AgentMetadata.MaxTurnIdLength);
         var model = !string.IsNullOrWhiteSpace(turnId) &&
                     _turnModels.TryGetValue(turnId, out var turnModel)
             ? turnModel
             : _sessionModel;
+        var input = usageElement.GetInt64OrDefault("input_tokens");
+        var cachedInput = usageElement.GetInt64OrDefault("cached_input_tokens");
+        var cacheWrite = usageElement.GetInt64OrDefault("cache_write_input_tokens");
+        var output = usageElement.GetInt64OrDefault("output_tokens");
+        var reasoning = usageElement.GetInt64OrDefault("reasoning_output_tokens");
+        var total = usageElement.GetInt64OrDefault("total_tokens");
+        if (total == 0)
+        {
+            total = TokenUsage.ComputeTotal(input, cacheWrite, output);
+        }
         var usage = new TokenUsage(
-            usageElement.GetInt64OrDefault("input_tokens"),
-            usageElement.GetInt64OrDefault("cached_input_tokens"),
-            usageElement.GetInt64OrDefault("cache_write_input_tokens"),
-            usageElement.GetInt64OrDefault("output_tokens"),
-            usageElement.GetInt64OrDefault("reasoning_output_tokens"),
-            usageElement.GetInt64OrDefault("total_tokens"));
-        var responseId = payload.GetStringOrNull("response_id");
+            input,
+            cachedInput,
+            cacheWrite,
+            output,
+            reasoning,
+            total);
+        var responseId = AgentMetadata.NormalizeOptionalLabel(
+            payload.GetStringOrNull("response_id"),
+            AgentMetadata.MaxResponseIdLength);
 
         return new AgentEvent(
             AgentKind.Codex,

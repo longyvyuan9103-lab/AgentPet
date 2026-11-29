@@ -2,6 +2,7 @@ namespace AgentPet.Core;
 
 public sealed class SessionTracker
 {
+    public const int MaxRetainedSessions = 2048;
     private const int MaxDedupeKeys = 100_000;
 
     private readonly Dictionary<(AgentKind Agent, string SessionId), SessionState> _sessions = [];
@@ -24,9 +25,18 @@ public sealed class SessionTracker
         }
     }
 
-    public void RestoreSessions(IEnumerable<SessionState> sessions)
+    public void RestoreSessions(IEnumerable<SessionState>? sessions)
     {
-        foreach (var session in sessions)
+        _sessions.Clear();
+        if (sessions is null)
+        {
+            return;
+        }
+
+        foreach (var session in sessions
+                     .Where(static session => session is not null)
+                     .OrderBy(static session => session.LastActivity)
+                     .TakeLast(MaxRetainedSessions))
         {
             _sessions[(session.Agent, session.SessionId)] = session;
         }
@@ -57,6 +67,7 @@ public sealed class SessionTracker
             return true;
         }
 
+        TrimToLimit(reserveOne: true);
         _sessions[key] = new SessionState(
             agentEvent.Agent,
             agentEvent.SessionId,
@@ -84,6 +95,7 @@ public sealed class SessionTracker
         {
             _sessions.Remove(key);
         }
+        TrimToLimit();
 
         return _sessions.Values
             .Where(state => state.LastActivity >= cutoff)
@@ -105,6 +117,19 @@ public sealed class SessionTracker
 
     public IReadOnlyList<SessionState> ExportSessions()
     {
-        return _sessions.Values.ToArray();
+        return _sessions.Values
+            .OrderByDescending(static state => state.LastActivity)
+            .Take(MaxRetainedSessions)
+            .ToArray();
+    }
+
+    private void TrimToLimit(bool reserveOne = false)
+    {
+        var limit = reserveOne ? MaxRetainedSessions - 1 : MaxRetainedSessions;
+        while (_sessions.Count > limit)
+        {
+            var oldest = _sessions.MinBy(static pair => pair.Value.LastActivity);
+            _sessions.Remove(oldest.Key);
+        }
     }
 }

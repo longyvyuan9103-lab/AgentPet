@@ -47,3 +47,27 @@ credential, raw working directory, or raw file path is allowlisted.
 
 Persisted log-file identity uses a hash of the absolute path. The absolute path
 itself must not be written to checkpoints or reports.
+
+## Input bounds
+
+All source fields remain untrusted even when allowlisted. The runtime applies
+the following non-persistent normalization rules before metadata enters domain
+objects:
+
+- Session IDs are bounded before hashing and persisted only as
+  `sha256:` plus 64 hexadecimal characters.
+- Turn IDs are limited to 256 characters.
+- Model names are limited to 128 characters.
+- Provider names are limited to 64 characters.
+- Response deduplication components are limited to 256 characters before
+  hashing.
+- Control, bidi-format, line-separator, and paragraph-separator characters are
+  removed from display labels.
+- Parsed timestamps are clamped to `now - 400 days` through `now + 5 minutes`.
+- Individual Token counters are clamped to the range 0 through
+  1,000,000,000,000; cumulative arithmetic saturates instead of wrapping.
+- Session, usage-aggregate, dedupe-key, parser-context, turn-model, and
+  file-entry collections have hard retention limits.
+
+Invalid or semantically damaged checkpoints are archived rather than restored.
+These limits are implementation invariants, not additional allowlisted fields.

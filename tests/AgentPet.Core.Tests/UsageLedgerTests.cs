@@ -60,4 +60,52 @@ public sealed class UsageLedgerTests
         var aggregate = Assert.Single(ledger.GetDay(new DateOnly(2026, 11, 24)));
         Assert.Equal(110, aggregate.Usage.TotalTokens);
     }
+
+    [Fact]
+    public void Add_RejectsNegativeTokenUsage()
+    {
+        var ledger = new UsageLedger();
+        var added = ledger.Add(new AgentEvent(
+            AgentKind.Codex,
+            "session-1",
+            "turn-1",
+            "deepseek-flash",
+            "custom",
+            ActivityKind.Working,
+            new TokenUsage(-1, 0, 0, 1, 0, 1),
+            DateTimeOffset.Parse("2026-11-24T12:00:00+08:00")));
+
+        Assert.False(added);
+        Assert.Empty(ledger.Export());
+    }
+
+    [Fact]
+    public void Add_BoundsAggregateKeysAndMetadataLength()
+    {
+        var ledger = new UsageLedger();
+        var day = DateTimeOffset.Parse("2026-11-24T12:00:00+08:00");
+        var longModel = new string('m', AgentMetadata.MaxModelLength - 5);
+
+        for (var index = 0;
+             index < UsageLedger.MaxAggregateKeys + 8;
+             index++)
+        {
+            Assert.True(ledger.Add(new AgentEvent(
+                AgentKind.Codex,
+                "session-1",
+                null,
+                $"{longModel}-{index:D4}",
+                "provider",
+                ActivityKind.Working,
+                new TokenUsage(1, 0, 0, 1, 0, 2),
+                day)));
+        }
+
+        var aggregates = ledger.GetDay(new DateOnly(2026, 11, 24));
+        Assert.True(aggregates.Count <= UsageLedger.MaxAggregateKeys);
+        Assert.All(
+            aggregates,
+            aggregate => Assert.True(
+                aggregate.Model.Length <= AgentMetadata.MaxModelLength));
+    }
 }
