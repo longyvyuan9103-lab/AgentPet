@@ -265,7 +265,8 @@ $name = if ($identityName.ExitCode -eq 0) { $identityName.Text.Trim() } else { "
 $email = if ($identityEmail.ExitCode -eq 0) { $identityEmail.Text.Trim() } else { "" }
 $privacyEmail = $email -match '^[^@\s+]+(\+[^@\s]+)?@users\.noreply\.github\.com$'
 $headEmails = Invoke-Git -Arguments @("log", "-1", "--format=%ae%n%ce")
-$headEmailRegex = '^[^@\s+]+(\+[^@\s]+)?@users\.noreply\.github\.com$'
+$headEmailRegex =
+    '^(?:[^@\s+]+(\+[^@\s]+)?@users\.noreply\.github\.com|noreply@github\.com)$'
 $unsafeHeadEmails = @($headEmails.Lines | Where-Object {
     [string]::IsNullOrWhiteSpace($_) -or $_ -notmatch $headEmailRegex
 })

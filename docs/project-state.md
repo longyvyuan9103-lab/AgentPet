@@ -1,6 +1,6 @@
 # SessionPaws project state
 
-Last verified: 2026-11-29 Asia/Shanghai at remote `main@aab5eff`. The local
+Last verified: 2026-11-29 Asia/Shanghai at remote `main@8454727`. The local
 SessionPaws identity migration and its verification are recorded in
 `work/collab/20261129-2154-sessionpaws-identity-migration-codex.md`, and the
 test-dependency hardening pass is recorded in
@@ -39,7 +39,7 @@ This file is the compact recovery point for new tasks.
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
   `aab5eff410bed62614594ddf944a8790f98d8c22` (run `46265434314`)
-- Local automated tests after the identity migration: 152 C# tests, 29
+- Local automated tests after the identity migration: 152 C# tests, 30
   release-preflight assertions, 25
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
@@ -68,6 +68,9 @@ This file is the compact recovery point for new tasks.
 - Release preflight checks for clean worktree, branch/remote parity, private Git
   identity, solution project tracking, ignored output, build/tests, and tag
   targets.
+- Release preflight accepts GitHub's web-flow `noreply@github.com` committer on
+  merge commits while still requiring the configured local identity to use a
+  GitHub user noreply address.
 - The Windows CI workflow runs all PowerShell regression suites after the C#
   build and tests. Each suite explicitly returns success after expected negative
   assertions so the Actions wrapper cannot misread a stale `LASTEXITCODE`.

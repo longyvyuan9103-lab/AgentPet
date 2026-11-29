@@ -232,6 +232,25 @@ try {
     Assert-True ($result.ExitCode -ne 0) "non-noreply HEAD commit email is rejected"
 
     $fixture = New-Fixture
+    $previousCommitterName = $env:GIT_COMMITTER_NAME
+    $previousCommitterEmail = $env:GIT_COMMITTER_EMAIL
+    try {
+        $env:GIT_COMMITTER_NAME = "GitHub"
+        $env:GIT_COMMITTER_EMAIL = "noreply@github.com"
+        Invoke-Git $fixture @(
+            "commit", "--allow-empty", "-q", "-m", "merge-style commit") |
+            Out-Null
+    }
+    finally {
+        $env:GIT_COMMITTER_NAME = $previousCommitterName
+        $env:GIT_COMMITTER_EMAIL = $previousCommitterEmail
+    }
+    $result = Invoke-Preflight -Fixture $fixture -AdditionalArguments @("-SkipRemote")
+    Assert-True `
+        -Condition ($result.ExitCode -eq 0) `
+        -Name "GitHub web-flow noreply committer is accepted on merge commits"
+
+    $fixture = New-Fixture
     Set-Content -LiteralPath (Join-Path $fixture "src\SessionPaws.App\Untracked.csproj") `
         -Encoding utf8 `
         -Value '<Project />'
