@@ -1,17 +1,13 @@
 ---
-description: AgentPet collaboration, privacy, and phase boundaries
+description: AgentPet Cursor adapter to the authoritative AGENTS contract
 alwaysApply: true
 ---
 
-# AgentPet collaboration
+# AgentPet Cursor entry point
 
-- Keep Phase 0 limited to the framework, adapters, session state, token ledger,
-  model theming, and minimal Windows pet.
-- Codex writes code; Claude Desktop reviews unless the user changes the mode.
-- Never allow two agents to edit the active worktree concurrently.
-- Preserve existing agent and course-lab configuration.
-- Persist no prompts, responses, source code, tool output, or credentials.
-- Treat skins as declarative assets, never executable plugins.
-- Back up and merge Hooks idempotently; provide rollback before release.
-- Add parser, accounting, and state-machine tests for behavior changes.
-- Record reviews and decisions in `work/collab/`.
+Read `AGENTS.md`, then read the canonical project contract at
+`docs/ai/agent-guidance.md` and the current state at `docs/project-state.md`
+before acting.
+
+This root rule exists because Cursor discovers project rules under `.cursor/`.
+Do not duplicate policy here.

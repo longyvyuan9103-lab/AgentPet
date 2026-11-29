@@ -40,6 +40,8 @@ usage without storing conversation content.
   approximate until gateway-specific rates are confirmed.
 - Existing agent hooks remain intact during future installation steps.
 - No prompt or code content is written to AgentPet data.
+- Parser changes preserve the explicit metadata allowlist and privacy regression
+  coverage.
 - The pet hides after the configured idle timeout.
 
 Restart deduplication is a Phase 0 requirement. The current checkpoint code is

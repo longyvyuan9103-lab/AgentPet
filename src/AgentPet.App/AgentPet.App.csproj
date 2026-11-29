@@ -12,6 +12,7 @@
     <FileVersion>0.1.0.0</FileVersion>
     <Authors>AgentPet contributors</Authors>
     <Description>Local-first Windows desktop pet for Codex and Claude Code.</Description>
+    <PublishTrimmed>false</PublishTrimmed>
     <IncludeCommunitySkins Condition="'$(IncludeCommunitySkins)' == '' and '$(Configuration)' == 'Debug'">true</IncludeCommunitySkins>
     <IncludeCommunitySkins Condition="'$(IncludeCommunitySkins)' == ''">false</IncludeCommunitySkins>
   </PropertyGroup>
@@ -20,7 +21,6 @@
     <ProjectReference Include="..\AgentPet.Adapters.Claude\AgentPet.Adapters.Claude.csproj" />
     <ProjectReference Include="..\AgentPet.Adapters.Codex\AgentPet.Adapters.Codex.csproj" />
     <ProjectReference Include="..\AgentPet.Core\AgentPet.Core.csproj" />
-    <ProjectReference Include="..\AgentPet.Providers\AgentPet.Providers.csproj" />
     <ProjectReference Include="..\AgentPet.Skins\AgentPet.Skins.csproj" />
   </ItemGroup>
 

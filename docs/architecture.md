@@ -50,6 +50,14 @@ Future agent hooks -----/
 
 ## Persistence
 
+- Parsers copy only fields listed in `docs/privacy-allowlist.md` into normalized
+  events. Prompt, response, tool-input, and tool-output values are not
+  deserialized into domain objects.
+- Temporary parsing buffers are bounded and do not retain conversation content
+  after the required metadata has been extracted.
+- Exceptions, diagnostics, checkpoints, debug output, and crash reporting do not
+  contain raw log lines or unfiltered JSON objects.
+- Metadata allowlist changes require privacy regression tests.
 - File offsets are stored by a hash of the absolute log path.
 - File fingerprints are persisted with the offsets. On restart, a changed
   fingerprint resets the cursor before any saved offset is restored.

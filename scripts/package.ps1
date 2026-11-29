@@ -1,38 +1,60 @@
 param(
     [string]$Version = "0.1.0-alpha.1",
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$IncludeCommunitySkins
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $artifactsRoot = Join-Path $repoRoot "artifacts"
 $packageRoot = Join-Path $artifactsRoot "package"
-$offlineNuGet = Join-Path $artifactsRoot "offline-nuget"
 $publishRoot = Join-Path $packageRoot "AgentPet-$Version-win-x64"
 $zipPath = Join-Path $packageRoot "AgentPet-$Version-win-x64.zip"
+$stagingRoot = Join-Path $artifactsRoot (
+    "package-staging-" + [guid]::NewGuid().ToString("N"))
+$stagingPublishRoot = Join-Path $stagingRoot "publish"
+$stagingZipPath = Join-Path $stagingRoot "package.zip"
+$offlineNuGet = Join-Path $artifactsRoot "offline-nuget"
 
-$env:DOTNET_CLI_HOME = Join-Path $artifactsRoot "dotnet-home"
-$env:NUGET_PACKAGES = Join-Path $artifactsRoot "nuget-packages"
+trap {
+    if (Test-Path -LiteralPath $stagingRoot) {
+        Remove-Item -LiteralPath $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    throw
+}
+
+$portableWorkRoot = [System.IO.Path]::GetFullPath(
+    (Join-Path $repoRoot "..\..\work"))
+$portableCliHome = Join-Path $portableWorkRoot "dotnet-home"
+$portableNuGetPackages = Join-Path $portableWorkRoot "nuget-packages"
+
+$env:DOTNET_CLI_HOME = if (Test-Path -LiteralPath $portableCliHome -PathType Container) {
+    $portableCliHome
+}
+else {
+    Join-Path $artifactsRoot "dotnet-home"
+}
+$env:NUGET_PACKAGES = if (Test-Path -LiteralPath $portableNuGetPackages -PathType Container) {
+    $portableNuGetPackages
+}
+else {
+    Join-Path $artifactsRoot "nuget-packages"
+}
 $env:APPDATA = Join-Path $artifactsRoot "restore-appdata"
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = "false"
 
-New-Item -ItemType Directory -Path $env:APPDATA, $offlineNuGet -Force | Out-Null
-
-$portableDotnet = Join-Path $repoRoot "..\..\work\dotnet\dotnet.exe"
+$portableDotnet = Join-Path $portableWorkRoot "dotnet\dotnet.exe"
 $dotnet = if (Test-Path -LiteralPath $portableDotnet) {
     (Resolve-Path -LiteralPath $portableDotnet).Path
-} else {
+}
+else {
     (Get-Command dotnet -ErrorAction Stop).Source
 }
 
-New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
-foreach ($target in @($publishRoot, $zipPath)) {
-    if (Test-Path -LiteralPath $target) {
-        Remove-Item -LiteralPath $target -Recurse -Force
-    }
-}
+New-Item -ItemType Directory -Path $env:APPDATA, $offlineNuGet, $stagingRoot -Force |
+    Out-Null
 
 Push-Location $repoRoot
 try {
@@ -61,15 +83,19 @@ try {
         }
     }
 
+    $includeCommunitySkinsValue =
+        $IncludeCommunitySkins.IsPresent.ToString().ToLowerInvariant()
     & $dotnet publish "src/AgentPet.App/AgentPet.App.csproj" `
         --configuration Release `
         --runtime win-x64 `
         --self-contained true `
         --no-restore `
-        --output $publishRoot `
+        --output $stagingPublishRoot `
         -p:Version=$Version `
-        -p:IncludeCommunitySkins=true `
+        -p:IncludeCommunitySkins=$includeCommunitySkinsValue `
         -p:PublishSingleFile=true `
+        -p:PublishTrimmed=false `
+        -p:EnableCompressionInSingleFile=true `
         -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:DebugType=None `
         -p:DebugSymbols=false
@@ -81,13 +107,32 @@ finally {
     Pop-Location
 }
 
+$publishedExecutable = Join-Path $stagingPublishRoot "AgentPet.App.exe"
+if (-not (Test-Path -LiteralPath $publishedExecutable -PathType Leaf)) {
+    throw "The self-contained publish did not produce AgentPet.App.exe."
+}
+
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md"), `
     (Join-Path $repoRoot "LICENSE"), `
     (Join-Path $repoRoot "THIRD_PARTY.md") `
-    -Destination $publishRoot
-Set-Content -LiteralPath (Join-Path $publishRoot "启动 AgentPet.cmd") `
-    -Encoding UTF8 `
+    -Destination $stagingPublishRoot
+Set-Content -LiteralPath (Join-Path $stagingPublishRoot "启动 AgentPet.cmd") `
+    -Encoding utf8 `
     -Value @("@echo off`r`nstart `"`" `"%~dp0AgentPet.App.exe`"`r`n")
 
-Compress-Archive -LiteralPath $publishRoot -DestinationPath $zipPath -CompressionLevel Optimal
+Compress-Archive -LiteralPath $stagingPublishRoot `
+    -DestinationPath $stagingZipPath `
+    -CompressionLevel Optimal
+
+New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
+foreach ($target in @($publishRoot, $zipPath)) {
+    if (Test-Path -LiteralPath $target) {
+        Remove-Item -LiteralPath $target -Recurse -Force
+    }
+}
+
+Move-Item -LiteralPath $stagingPublishRoot -Destination $publishRoot
+Move-Item -LiteralPath $stagingZipPath -Destination $zipPath
+Remove-Item -LiteralPath $stagingRoot -Recurse -Force
+
 Write-Output $zipPath

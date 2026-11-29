@@ -1,5 +1,12 @@
 # Phase 0 review packet
 
+Reviewed: `084005c1d5e3345e59787c68aeabda8ed2a835f7` packet-sha256:`b36fde394aadee3806bd97ffdcf53e8d02e68805366e4f684aaf1d67d73d42ef`
+Committed-as: `46ae968963015fb38aee9f73097f5bcc4b61e282`
+
+Latest guidance review:
+`work/collab/20261128-1747-agent-guidance-three-way-codex.md`
+(reviewed base `084005c1d5e3345e59787c68aeabda8ed2a835f7`).
+
 ## Status
 
 Phase 0 is not signed off. Claude and Codex live-log reconciliation is now

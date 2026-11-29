@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Security;
 
 namespace AgentPet.Core;
 
@@ -39,7 +40,10 @@ public sealed class AgentPetSettingsStore
             return (settings ?? new AgentPetSettings()).Normalize();
         }
         catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or JsonException)
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                JsonException)
         {
             return new AgentPetSettings();
         }
@@ -55,9 +59,29 @@ public sealed class AgentPetSettingsStore
         }
 
         var temporaryPath = $"{_path}.{Environment.ProcessId}.tmp";
-        File.WriteAllText(
-            temporaryPath,
-            JsonSerializer.Serialize(settings.Normalize(), JsonOptions));
-        File.Move(temporaryPath, _path, overwrite: true);
+        try
+        {
+            File.WriteAllText(
+                temporaryPath,
+                JsonSerializer.Serialize(settings.Normalize(), JsonOptions));
+            File.Move(temporaryPath, _path, overwrite: true);
+        }
+        finally
+        {
+            TryDeleteTemporaryFile(temporaryPath);
+        }
+    }
+
+    private static void TryDeleteTemporaryFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            // A successful save removes the file first. Cleanup is best effort.
+        }
     }
 }

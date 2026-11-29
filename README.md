@@ -19,7 +19,7 @@ This repository is in Phase 0. The current vertical slice includes:
 - A transparent WPF pet window and tray menu.
 - File-system monitoring for local session logs.
 - Single-instance protection and a metadata-only diagnostics tool.
-- Atomic checkpoints, malformed-input isolation, and 98 automated tests.
+- Atomic checkpoints, malformed-input isolation, and 102 automated tests.
 - Transparent DeepSeek-style character presentation with click-to-open bubble,
   draggable behavior, state expressions, and local speech preferences.
 - A deep-sea dashboard settings window and branded pet menu with live preview,
@@ -27,6 +27,22 @@ This repository is in Phase 0. The current vertical slice includes:
 
 Provider balance queries, confirmed task hooks, skin imports, installers, and
 release branding are not implemented yet.
+
+## Project continuity
+
+Contributors and coding agents should start with:
+
+- [AGENTS.md](AGENTS.md) for the tool-discovery entry point.
+- [docs/ai/agent-guidance.md](docs/ai/agent-guidance.md) for the canonical full
+  agent contract; root tool files are thin discovery entry points.
+- [docs/project-state.md](docs/project-state.md) for the current milestone,
+  verified capabilities, known limitations, and next priorities.
+- [docs/privacy-allowlist.md](docs/privacy-allowlist.md) for the only log
+  metadata fields allowed across parser and persistence boundaries.
+- [docs/ai/agent-guidance-review.md](docs/ai/agent-guidance-review.md) for the
+  self-contained prompt and review packet used by independent reviewers.
+- [docs/dev_notes/README.md](docs/dev_notes/README.md) for development notes,
+  packaging guidance, and tool-specific root-file constraints.
 
 ## Preview
 
@@ -71,8 +87,71 @@ To build the self-contained Windows x64 development package:
 pwsh scripts/package.ps1
 ```
 
+The script produces a self-contained `win-x64` single-file application and
+enables single-file compression. Community skins are excluded unless explicitly
+requested with `-IncludeCommunitySkins`.
+
 The generated ZIP is written under `artifacts/package/` and does not require a
 separate .NET runtime on the target computer.
+
+WPF trimming is intentionally disabled because .NET 8 WPF is not a
+trimming-safe workload. See
+[docs/dev_notes/packaging.md](docs/dev_notes/packaging.md) for Visual Studio and
+command-line instructions and lower-risk size options.
+
+## Release preflight
+
+PowerShell 7 is required.
+
+Run the release gate from a clean checkout after the candidate commit is already
+on `origin/main`:
+
+```powershell
+pwsh scripts/release-check.ps1 -Release `
+  -CandidateSha <full-sha> -VersionTag v0.2.0-alpha.1
+```
+
+`-Release` rejects `-SkipRemote`, `-SkipBuild`, `-SkipTests`, and
+`-AllowDirty`, requires the full candidate SHA, rejects repository/remotes/
+solution overrides, then prints `LOCAL STRICT PASS <full-sha>` when the local
+gate is successful. The tag version must match `AgentPet.App.csproj`, and the
+active .NET SDK must match `global.json` and CI.
+
+`LOCAL STRICT PASS` is not complete release approval. Remote CI, package
+provenance, clean-folder execution, evidence validation, upload integrity, and
+downloaded-asset hashes remain separate release gates.
+
+The script exits non-zero unless all of these checks pass:
+
+- The working tree is clean and the current branch is `main`.
+- Local `HEAD` matches `origin/main`; configured Git identity and the `HEAD`
+  commit's author/committer metadata use GitHub noreply addresses.
+- Every `.csproj` named by `AgentPet.sln` exists and is tracked by Git.
+- `bin`, `obj`, `artifacts`, and log output are ignored and not tracked.
+- Restore, build, and tests succeed.
+- An existing version tag targets `HEAD`; if the tag does not exist yet, `HEAD`
+  is the prospective target.
+- HEAD and the workspace remain unchanged after verification.
+
+The preflight only reads the remote state. It does not fetch, commit, push,
+create or move tags, or create a release. Use `-SkipRemote`, `-SkipBuild`,
+`-SkipTests`, or `-AllowDirty` only for local diagnostics; these switches weaken
+the release gate and must not be used to approve a public release. The identity
+check does not inspect or rewrite author metadata in older commits.
+
+The regression coverage uses an ignored temporary fixture directory and removes
+it after each run:
+
+```powershell
+pwsh tests/release-check.Tests.ps1
+pwsh tests/worktree-lease.Tests.ps1
+pwsh tests/guidance-check.Tests.ps1
+```
+
+The remaining release evidence, including package size, SHA-256, CI run ID, and
+manual verification, is recorded from
+`work/collab/release-evidence-template.md`. Agent worktree ownership uses
+`scripts/worktree-lease.ps1`; see `work/collab/worktree-lease.md`.
 
 ## Development preview
 

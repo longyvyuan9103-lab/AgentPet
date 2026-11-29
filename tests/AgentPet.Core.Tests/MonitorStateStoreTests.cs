@@ -80,4 +80,30 @@ public sealed class MonitorStateStoreTests
             }
         }
     }
+
+    [Fact]
+    public void Save_WhenReplacementFails_RemovesTemporaryFile()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "state.json");
+        try
+        {
+            Directory.CreateDirectory(path);
+            var store = new MonitorStateStore(path);
+
+            var exception = Record.Exception(() =>
+                store.Save(new MonitoringCheckpoint()));
+
+            Assert.NotNull(exception);
+            Assert.True(exception is IOException or UnauthorizedAccessException);
+            Assert.Empty(Directory.EnumerateFiles(directory, "*.tmp"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
 }

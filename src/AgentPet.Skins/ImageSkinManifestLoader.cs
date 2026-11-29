@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security;
 
 namespace AgentPet.Skins;
 
@@ -18,7 +19,21 @@ public static class ImageSkinManifestLoader
     {
         var issues = new List<string>();
         manifest = null;
-        var root = Path.GetFullPath(directory);
+        string root;
+        try
+        {
+            root = Path.GetFullPath(directory);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                NotSupportedException or
+                PathTooLongException)
+        {
+            issues.Add("skin directory path is invalid.");
+            errors = issues;
+            return false;
+        }
+
         var manifestPath = Path.Combine(root, "skin.json");
         var licensePath = Path.Combine(root, "LICENSE.txt");
         if (!File.Exists(manifestPath))
@@ -107,7 +122,12 @@ public static class ImageSkinManifestLoader
             }
         }
         catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or JsonException)
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                JsonException or
+                ArgumentException or
+                NotSupportedException)
         {
             issues.Add("skin.json could not be read.");
         }

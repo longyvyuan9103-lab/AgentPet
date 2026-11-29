@@ -39,7 +39,8 @@ public sealed class AgentLogMonitor : IDisposable
     private long _snapshotSequence;
     private int _processingScheduled;
     private bool _started;
-    private bool _disposed;
+    private int _stopRequested;
+    private int _disposed;
 
     public AgentLogMonitor()
         : this(AgentLogMonitorOptions.CreateDefault())
@@ -78,6 +79,14 @@ public sealed class AgentLogMonitor : IDisposable
 
     public void Start()
     {
+        ObjectDisposedException.ThrowIf(
+            Volatile.Read(ref _disposed) != 0,
+            this);
+        if (Volatile.Read(ref _stopRequested) != 0)
+        {
+            throw new InvalidOperationException("The monitor has been stopped.");
+        }
+
         if (_started)
         {
             return;
@@ -91,19 +100,33 @@ public sealed class AgentLogMonitor : IDisposable
 
     public void RefreshNow()
     {
-        _ = RefreshAsync();
+        if (Volatile.Read(ref _disposed) == 0 &&
+            Volatile.Read(ref _stopRequested) == 0)
+        {
+            _ = RefreshAsync();
+        }
     }
 
     public Task<PetSnapshot> RefreshAsync(CancellationToken cancellationToken = default)
     {
+        ObjectDisposedException.ThrowIf(
+            Volatile.Read(ref _disposed) != 0,
+            this);
+        if (Volatile.Read(ref _stopRequested) != 0)
+        {
+            throw new InvalidOperationException("The monitor has been stopped.");
+        }
         return Task.Run(
             () =>
             {
+                ObjectDisposedException.ThrowIf(
+                    Volatile.Read(ref _disposed) != 0,
+                    this);
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureWatchers();
                 PrimeExistingLogs();
                 var snapshot = CreateSnapshot();
-                SnapshotChanged?.Invoke(this, snapshot);
+                PublishSnapshot(snapshot);
                 return snapshot;
             },
             cancellationToken);
@@ -130,28 +153,38 @@ public sealed class AgentLogMonitor : IDisposable
 
     public void Stop()
     {
+        if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
+        {
+            return;
+        }
+
         _refreshTimer.Change(Timeout.Infinite, Timeout.Infinite);
         _debounceTimer.Change(Timeout.Infinite, Timeout.Infinite);
-        foreach (var watcher in _watchers)
+        FileSystemWatcher[] watchers;
+        lock (_sync)
+        {
+            watchers = _watchers.ToArray();
+            _watchers.Clear();
+            _watchedRoots.Clear();
+        }
+
+        foreach (var watcher in watchers)
         {
             watcher.EnableRaisingEvents = false;
             watcher.Dispose();
         }
 
-        _watchers.Clear();
-        _watchedRoots.Clear();
         SaveCheckpoint(force: true);
     }
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         Stop();
-        _disposed = true;
         _refreshTimer.Dispose();
         _debounceTimer.Dispose();
         // In-flight callbacks may still hold this gate briefly. The semaphore
@@ -161,6 +194,11 @@ public sealed class AgentLogMonitor : IDisposable
 
     private void SafeRefreshTick()
     {
+        if (Volatile.Read(ref _stopRequested) != 0)
+        {
+            return;
+        }
+
         try
         {
             EnsureWatchers();
@@ -177,6 +215,11 @@ public sealed class AgentLogMonitor : IDisposable
 
     private void SafeProcessPending()
     {
+        if (Volatile.Read(ref _stopRequested) != 0)
+        {
+            return;
+        }
+
         try
         {
             ProcessPending();
@@ -189,6 +232,11 @@ public sealed class AgentLogMonitor : IDisposable
 
     private void SafePrimeExistingLogs()
     {
+        if (Volatile.Read(ref _stopRequested) != 0)
+        {
+            return;
+        }
+
         try
         {
             PrimeExistingLogs();
@@ -394,20 +442,46 @@ public sealed class AgentLogMonitor : IDisposable
                 continue;
             }
 
-            IEnumerable<string> files;
-            try
+            var pendingDirectories = new Stack<string>();
+            pendingDirectories.Push(root);
+            while (pendingDirectories.Count > 0)
             {
-                files = Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories);
-            }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
+                var currentDirectory = pendingDirectories.Pop();
+                string[] files;
+                string[] directories;
+                try
+                {
+                    files = Directory.GetFiles(currentDirectory, "*.jsonl");
+                    directories = Directory.GetDirectories(currentDirectory);
+                }
+                catch (Exception exception) when (
+                    exception is IOException or
+                        UnauthorizedAccessException or
+                        ArgumentException)
+                {
+                    continue;
+                }
 
-            foreach (var file in files)
-            {
-                yield return file;
+                foreach (var file in files)
+                {
+                    yield return file;
+                }
+
+                foreach (var directory in directories)
+                {
+                    try
+                    {
+                        if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) == 0)
+                        {
+                            pendingDirectories.Push(directory);
+                        }
+                    }
+                    catch (Exception exception) when (
+                        exception is IOException or UnauthorizedAccessException)
+                    {
+                        // A disappearing or unreadable child is revisited later.
+                    }
+                }
             }
         }
     }
@@ -449,7 +523,6 @@ public sealed class AgentLogMonitor : IDisposable
                         fingerprint),
                 maxLineBytes: MaxJsonLineBytes);
             cursor.Offset = result.NextOffset;
-            cursor.SkippedOversizedLines += result.SkippedOversizedLines;
             cursor.Fingerprint = fingerprint ?? cursor.Fingerprint;
             cursor.LastObservedLength = info.Length;
             cursor.LastObservedWriteTimeUtc = info.LastWriteTimeUtc;
@@ -535,14 +608,13 @@ public sealed class AgentLogMonitor : IDisposable
     private FileCursor CreateCursor(string path, bool useSavedOffset)
     {
         var fileName = Path.GetFileNameWithoutExtension(path);
-        var fileKey = GetFileKey(path);
         var isCodex = IsUnderRoot(path, _codexSessionsPath);
         var cursor = isCodex
             ? new FileCursor(new CodexEventParser(fileName))
             : new FileCursor(claudeParser: new ClaudeEventParser(fileName));
-        cursor.FileKey = fileKey;
         cursor.Fingerprint = GetFileFingerprint(path);
 
+        var fileKey = GetFileKey(path);
         var savedFingerprintMatches =
             !_checkpoint.FileFingerprints.TryGetValue(fileKey, out var savedFingerprint) ||
             string.IsNullOrWhiteSpace(cursor.Fingerprint) ||
@@ -865,9 +937,27 @@ public sealed class AgentLogMonitor : IDisposable
         return _discoveryStartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
     }
 
-    private void PublishSnapshot()
+    private void PublishSnapshot(PetSnapshot? snapshot = null)
     {
-        SnapshotChanged?.Invoke(this, CreateSnapshot());
+        var handlers = SnapshotChanged;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        var currentSnapshot = snapshot ?? CreateSnapshot();
+        foreach (EventHandler<PetSnapshot> handler in
+                 handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, currentSnapshot);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                // One UI subscriber must not stop monitoring for all callers.
+            }
+        }
     }
 
     private PetSnapshot CreateSnapshot()
@@ -990,11 +1080,7 @@ public sealed class AgentLogMonitor : IDisposable
 
         public long Offset { get; set; }
 
-        public long SkippedOversizedLines { get; set; }
-
         public string? Fingerprint { get; set; }
-
-        public string FileKey { get; set; } = string.Empty;
 
         public long LastObservedLength { get; set; }
 

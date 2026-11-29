@@ -38,33 +38,40 @@ public static class ClaudeDesktopPresenceDetector
 
     public static bool IsAnyClaudeWindowVisible()
     {
-        var found = false;
-        EnumWindows(
-            (window, _) =>
-            {
-                if (!IsWindowVisible(window))
+        try
+        {
+            var found = false;
+            EnumWindows(
+                (window, _) =>
                 {
-                    return true;
-                }
+                    if (!IsWindowVisible(window))
+                    {
+                        return true;
+                    }
 
-                var titleLength = GetWindowTextLength(window);
-                if (titleLength <= 0)
-                {
-                    return true;
-                }
+                    var titleLength = GetWindowTextLength(window);
+                    if (titleLength <= 0)
+                    {
+                        return true;
+                    }
 
-                var title = new StringBuilder(titleLength + 1);
-                _ = GetWindowText(window, title, title.Capacity);
-                if (!IsWindowTitleMatch(title.ToString()))
-                {
-                    return true;
-                }
+                    var title = new StringBuilder(titleLength + 1);
+                    _ = GetWindowText(window, title, title.Capacity);
+                    if (!IsWindowTitleMatch(title.ToString()))
+                    {
+                        return true;
+                    }
 
-                found = true;
-                return false;
-            },
-            IntPtr.Zero);
-        return found;
+                    found = true;
+                    return false;
+                },
+                IntPtr.Zero);
+            return found;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return false;
+        }
     }
 
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
