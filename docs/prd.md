@@ -2,9 +2,10 @@
 
 ## Product
 
-AgentPet is a low-resource desktop pet for local AI coding agents. It displays
-the active agent and model, reacts to task activity, and reports local token
-usage without storing conversation content.
+AgentPet is the current product identity of a low-resource status monitor and
+desktop companion for local AI coding agents. `SessionPaws` is the approved
+future public identity. It displays the active agent and model, reacts to task
+activity, and reports local token usage without storing conversation content.
 
 ## V1 target
 
@@ -44,6 +45,7 @@ usage without storing conversation content.
   coverage.
 - The pet hides after the configured idle timeout.
 
-Restart deduplication is a Phase 0 requirement. The current checkpoint code is
-in progress and is not considered accepted until an integration test proves
-that persisted offsets, response IDs, and daily aggregates survive restart.
+Restart deduplication is a Phase 0 requirement and remains covered by
+integration tests proving that persisted offsets, response IDs, and daily
+aggregates survive restart. A semantically invalid or unsupported checkpoint is
+archived and replaced rather than passed into runtime state.

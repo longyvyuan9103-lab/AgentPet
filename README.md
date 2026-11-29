@@ -6,9 +6,27 @@ without uploading prompts or code. The default character is an original vector
 mascot. Optional community skins provide the transparent, draggable,
 click-to-open-bubble presentation of the MIT-licensed DeepSeek Whale Pet.
 
+## Identity and development disclosure
+
+`AgentPet` remains the current repository, executable, and alpha-release name.
+On 2026-11-29, the project approved `SessionPaws` as its future public identity:
+a local-first status monitor and desktop companion for AI coding agents. The
+rename will be performed as a coordinated migration after the current security
+baseline is complete. Existing tags and Releases will remain historical
+references and will not be moved.
+
+This is a human-directed, AI-assisted project. Its code, tests, documentation,
+and review materials are developed with substantial help from large language
+models, including Codex, Claude, and DeepSeek. AI output may be incomplete or
+incorrect and is not independent professional engineering, security, legal, or
+financial advice. Automated tests reduce risk but do not guarantee fitness for
+a particular purpose. The software is provided under the MIT License without
+warranty.
+
 ## Current status
 
-This repository is in Phase 0. The current vertical slice includes:
+The implementation remains in Phase 0, but the public alpha does not mean every
+Phase 0 acceptance gate is closed. The current vertical slice includes:
 
 - Incremental Codex JSONL parsing.
 - Incremental Claude Code JSONL parsing.
@@ -19,14 +37,17 @@ This repository is in Phase 0. The current vertical slice includes:
 - A transparent WPF pet window and tray menu.
 - File-system monitoring for local session logs.
 - Single-instance protection and a metadata-only diagnostics tool.
-- Atomic checkpoints, malformed-input isolation, and 102 automated tests.
+- Atomic checkpoints, malformed-input isolation, semantic checkpoint recovery,
+  and 117 automated tests.
 - Transparent DeepSeek-style character presentation with click-to-open bubble,
   draggable behavior, state expressions, and local speech preferences.
 - A deep-sea dashboard settings window and branded pet menu with live preview,
   capsule toggles, grouped cards, and a progressively smaller thought-bubble tail.
 
-Provider balance queries, confirmed task hooks, skin imports, installers, and
-release branding are not implemented yet.
+Provider balance queries, confirmed task hooks, user-installed skin imports,
+installers, and release branding are not implemented yet. The current optional
+skin loader reads bundled development directories rather than ZIP packages.
+See `docs/acceptance.md` for the remaining manual and environment gates.
 
 ## Project continuity
 

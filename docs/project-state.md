@@ -1,6 +1,6 @@
 # AgentPet project state
 
-Last verified: 2026-11-29 Asia/Shanghai
+Last verified: 2026-11-29 Asia/Shanghai at `main@cd20f2f`
 
 This file is the compact recovery point for new tasks.
 
@@ -11,9 +11,9 @@ This file is the compact recovery point for new tasks.
   guidance, and lease automation have dedicated PowerShell regression suites.
 - Manual/environment verification: several GUI, mixed-DPI, performance, live
   rotation, and provider-billing gates remain open.
-- Release: `v0.1.0-alpha.1` is published. `main` contains the merged governance
-  and automation hardening; the security refinement branch remains subject to
-  local and remote CI before merge.
+- Release: `v0.1.0-alpha.1` is published. `main` contains the merged governance,
+  checkpoint-recovery, diagnostics-privacy, and CI hardening. Remaining security
+  refinement is tracked in Next priorities.
 
 ## Release
 
@@ -22,7 +22,8 @@ This file is the compact recovery point for new tasks.
 - Release: https://github.com/longyvyuan9103-lab/AgentPet/releases/tag/v0.1.0-alpha.1
 - Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Release status: public pre-release
-- Windows CI: green for remote `main` at `8964a47fecdf8c6a0e75f83eee60662a1cf9db10`
+- Windows CI: green for remote `main` at
+  `cd20f2f0044cab43a7d3bafc73eb089a4a8a1504` (run `46258224900`)
 - Automated tests: 117 C# tests, 27 release-preflight assertions, 24
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
@@ -101,6 +102,13 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - No automatic Hook installation or destructive config merge.
 - Bubble sits to the left of the pet, with three shrinking tail bubbles.
 - Settings and context menu use the upstream-inspired deep-sea visual system.
+- 2026-11-29: Rename the future public identity to `SessionPaws`, described as
+  a local-first status monitor and desktop companion for AI coding agents.
+  Preserve historical tags/Releases and perform the migration after the current
+  security baseline.
+- 2026-11-29: Public project descriptions state that development is
+  human-directed and AI-assisted without claiming independent professional
+  review or guarantees.
 
 ## Known limitations
 
@@ -126,23 +134,21 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 
 ## Next priorities
 
-1. Complete and verify the current checkpoint and diagnostics hardening branch.
-2. Bound untrusted metadata and token values, then fix UI sequence and monitor
+1. Bound untrusted metadata and token values, then fix UI sequence and monitor
    lifecycle reliability.
-3. Close test dependency advisories and align skin/release documentation with
-   runtime behavior.
-4. Implement SessionPaws identity, state migration, and public AI-assisted
-   development disclosure.
-5. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
-6. Reconcile one real usage day with APINebula/DeepSeek billing.
-7. Complete performance and high-DPI/manual acceptance gates.
-8. Add installer, updater, code signing, and release automation.
+2. Close test dependency advisories and finish skin resource-bound hardening.
+3. Implement SessionPaws identity and state migration.
+4. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
+5. Reconcile one real usage day with APINebula/DeepSeek billing.
+6. Complete performance and high-DPI/manual acceptance gates.
+7. Add installer, updater, code signing, and release automation.
 
 ## New-task prompt
 
 ```text
 You are the maintainer of AgentPet, a local-first Windows desktop pet for Codex
-and Claude Code. Use the existing repository in the current working directory.
+and Claude Code, with `SessionPaws` approved as its future public identity. Use
+the existing repository in the current working directory.
 
 Read AGENTS.md, docs/project-state.md, docs/architecture.md, docs/prd.md,
 docs/acceptance.md, and docs/licensing-risk.md before changing code.

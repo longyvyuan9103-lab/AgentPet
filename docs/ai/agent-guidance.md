@@ -192,9 +192,13 @@ does not imply a Release.
 
 ## Project goal and state boundaries
 
-- AgentPet is a local-first Windows desktop pet for Codex and Claude Code. It
-  shows the active agent, model, activity, and locally estimated usage without
-  persisting conversation content.
+- AgentPet is the current identity of a local-first status monitor and desktop
+  companion for Codex and Claude Code. `SessionPaws` is the approved future
+  public identity and must be migrated without moving historical tags or
+  Releases.
+- Public descriptions identify the project as human-directed and AI-assisted;
+  they must not claim independent professional review or guarantees that the
+  project's tests and manual evidence do not prove.
 - Keep the product metadata-only, privacy-preserving, low-resource, and useful
   on Windows 10/11 x64.
 - Displayed costs are estimates, never provider bills.

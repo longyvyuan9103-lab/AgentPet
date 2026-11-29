@@ -4,6 +4,9 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Aligned the published product identity, AI-assisted development disclosure,
+  project state, review packet, acceptance evidence, and current skin-format
+  documentation.
 - Hardened checkpoint recovery with semantic validation, archival of unsupported
   or malformed state, and overwrite protection when archival fails.
 - Redacted diagnostics paths and exception messages and clean automatically

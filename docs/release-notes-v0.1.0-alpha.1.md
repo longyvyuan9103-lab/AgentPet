@@ -3,6 +3,11 @@
 First public development preview of AgentPet, a local-first Windows desktop pet
 for Codex and Claude Code.
 
+> Historical release snapshot. This file records the original published alpha
+> and is not the current acceptance or packaging policy. Current limitations,
+> community-skin provenance status, test counts, and release gates are tracked
+> in `docs/project-state.md` and `docs/acceptance.md`.
+
 ## Included
 
 - Local Codex and Claude Code session/model/activity monitoring.
