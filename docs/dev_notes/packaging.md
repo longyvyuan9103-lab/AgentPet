@@ -43,6 +43,10 @@ The generated ZIP defaults to:
 artifacts/package/SessionPaws-<version>-win-x64.zip
 ```
 
+Its top-level directory is `SessionPaws-<version>-win-x64/`. Extract that
+directory to an ordinary local folder and run `启动 SessionPaws.cmd` or
+`SessionPaws.App.exe` from inside it.
+
 It does not require a separate .NET runtime on the destination computer.
 
 Community skins are excluded by default. Include them only after the licensing

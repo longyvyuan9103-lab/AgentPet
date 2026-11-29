@@ -12,7 +12,7 @@ $publishRoot = Join-Path $packageRoot "SessionPaws-$Version-win-x64"
 $zipPath = Join-Path $packageRoot "SessionPaws-$Version-win-x64.zip"
 $stagingRoot = Join-Path $artifactsRoot (
     "package-staging-" + [guid]::NewGuid().ToString("N"))
-$stagingPublishRoot = Join-Path $stagingRoot "publish"
+$stagingPublishRoot = Join-Path $stagingRoot "SessionPaws-$Version-win-x64"
 $stagingZipPath = Join-Path $stagingRoot "package.zip"
 $offlineNuGet = Join-Path $artifactsRoot "offline-nuget"
 

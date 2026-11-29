@@ -8,7 +8,9 @@ test-dependency hardening pass is recorded in
 hardening pass is recorded in
 `work/collab/20261129-2216-skin-resource-hardening-codex.md`. Cost-classification
 verification is recorded in
-`work/collab/20261129-2221-cost-classification-codex.md`.
+`work/collab/20261129-2221-cost-classification-codex.md`. Packaging-root
+verification is recorded in
+`work/collab/20261129-2236-package-root-verification-codex.md`.
 
 This file is the compact recovery point for new tasks.
 
@@ -33,7 +35,7 @@ This file is the compact recovery point for new tasks.
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
   `aab5eff410bed62614594ddf944a8790f98d8c22` (run `46265434314`)
-- Local automated tests after the identity migration: 152 C# tests, 27
+- Local automated tests after the identity migration: 152 C# tests, 28
   release-preflight assertions, 25
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
@@ -96,6 +98,8 @@ This file is the compact recovery point for new tasks.
   billed once at their category-specific rates, and clamped to the reported
   input total. A missing Codex total is reconstructed as input plus output
   without adding cache details a second time.
+- Release ZIPs use the canonical `SessionPaws-<version>-win-x64/` top-level
+  directory, and the packaging regression suite guards that path.
 - Agent guidance uses one authoritative contract, an explicit worktree lease,
   separated runtime/development privacy boundaries, exact-SHA release gates, and
   a self-contained packet for independent Claude/GPT review.
@@ -171,9 +175,8 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
   before implementation.
 - `docs/privacy-allowlist.md` is provisional and requires user approval before
   adding fields; the current listed fields match the parser implementation.
-- The revised packaging command could not be fully published locally because the
-  isolated SDK/cache lacks `win-x64` self-contained runtime packs and the NuGet
-  source is unreachable.
+- A self-contained SessionPaws ZIP can now be built locally. Publication to
+  GitHub remains pending separate authorization and remote CI.
 
 ## Next priorities
 

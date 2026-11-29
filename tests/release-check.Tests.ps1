@@ -303,6 +303,13 @@ obj/
     Assert-True (($result.Output -join "`n") -match "Local HEAD does not match") `
         "remote mismatch reports the reason"
 
+    $packageScript = Get-Content -Raw -LiteralPath (
+        Join-Path $repoRoot "scripts\package.ps1")
+    Assert-True (
+        $packageScript -match
+            '\$stagingPublishRoot = Join-Path \$stagingRoot "SessionPaws-\$Version-win-x64"') `
+        "package staging root uses the canonical versioned directory"
+
     Write-Output "Release preflight tests passed: $testsRun assertions."
 }
 finally {
