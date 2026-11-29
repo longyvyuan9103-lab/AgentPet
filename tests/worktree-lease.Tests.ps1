@@ -71,7 +71,7 @@ function Assert-True {
 function Get-LeaseFile {
     param([string]$Fixture)
 
-    Get-ChildItem -LiteralPath (Join-Path $Fixture ".git\agentpet-leases") `
+    Get-ChildItem -LiteralPath (Join-Path $Fixture ".git\sessionpaws-leases") `
         -Filter "*.lock" -File -ErrorAction SilentlyContinue |
         Select-Object -First 1
 }
@@ -235,7 +235,7 @@ try {
         "-RecoveryReason", "previous task confirmed stopped",
         "-PreviousOwnerConfirmedStopped")
     Assert-True ($result.ExitCode -eq 0) "documented expired takeover succeeds"
-    $archives = @(Get-ChildItem -LiteralPath (Join-Path $fixture ".git\agentpet-leases\archive") `
+    $archives = @(Get-ChildItem -LiteralPath (Join-Path $fixture ".git\sessionpaws-leases\archive") `
         -Filter "recovery-*.json" -File)
     Assert-True ($archives.Count -eq 1) "expired takeover writes a recovery archive"
 

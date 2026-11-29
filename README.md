@@ -1,6 +1,6 @@
-# AgentPet
+# SessionPaws
 
-AgentPet is a local-first Windows desktop pet for AI coding agents. It follows
+SessionPaws is a local-first Windows desktop pet for AI coding agents. It follows
 the active agent, model, and task state, then changes its character and status
 without uploading prompts or code. The default character is an original vector
 mascot. Optional community skins provide the transparent, draggable,
@@ -8,7 +8,7 @@ click-to-open-bubble presentation of the MIT-licensed DeepSeek Whale Pet.
 
 ## Identity and development disclosure
 
-`AgentPet` remains the current repository, executable, and alpha-release name.
+`SessionPaws` remains the current repository, executable, and alpha-release name.
 On 2026-11-29, the project approved `SessionPaws` as its future public identity:
 a local-first status monitor and desktop companion for AI coding agents. The
 rename will be performed as a coordinated migration after the current security
@@ -69,13 +69,13 @@ Contributors and coding agents should start with:
 
 | Speech bubble | Settings |
 | --- | --- |
-| ![AgentPet speech bubble](docs/images/bubble-preview.png) | ![AgentPet settings](docs/images/settings-preview.png) |
+| ![SessionPaws speech bubble](docs/images/bubble-preview.png) | ![SessionPaws settings](docs/images/settings-preview.png) |
 
-![AgentPet context menu](docs/images/pet-menu-preview.png)
+![SessionPaws context menu](docs/images/pet-menu-preview.png)
 
 ## Privacy
 
-AgentPet reads only the metadata needed to determine:
+SessionPaws reads only the metadata needed to determine:
 
 - Agent and session identifiers.
 - Model and provider names.
@@ -94,12 +94,12 @@ Requirements:
 - PowerShell 7.5 or newer for `scripts/verify-usage.ps1`.
 
 ```powershell
-dotnet restore AgentPet.sln --configfile NuGet.Config
-dotnet build AgentPet.sln --no-restore
-dotnet test AgentPet.sln --no-build --no-restore
+dotnet restore SessionPaws.sln --configfile NuGet.Config
+dotnet build SessionPaws.sln --no-restore
+dotnet test SessionPaws.sln --no-build --no-restore
 ```
 
-On Windows, `start-agentpet.cmd` builds the app when needed and launches the
+On Windows, `start-sessionpaws.cmd` builds the app when needed and launches the
 development preview from the current interactive desktop.
 
 To build the self-contained Windows x64 development package:
@@ -135,7 +135,7 @@ pwsh scripts/release-check.ps1 -Release `
 `-Release` rejects `-SkipRemote`, `-SkipBuild`, `-SkipTests`, and
 `-AllowDirty`, requires the full candidate SHA, rejects repository/remotes/
 solution overrides, then prints `LOCAL STRICT PASS <full-sha>` when the local
-gate is successful. The tag version must match `AgentPet.App.csproj`, and the
+gate is successful. The tag version must match `SessionPaws.App.csproj`, and the
 active .NET SDK must match `global.json` and CI.
 
 `LOCAL STRICT PASS` is not complete release approval. Remote CI, package
@@ -147,7 +147,7 @@ The script exits non-zero unless all of these checks pass:
 - The working tree is clean and the current branch is `main`.
 - Local `HEAD` matches `origin/main`; configured Git identity and the `HEAD`
   commit's author/committer metadata use GitHub noreply addresses.
-- Every `.csproj` named by `AgentPet.sln` exists and is tracked by Git.
+- Every `.csproj` named by `SessionPaws.sln` exists and is tracked by Git.
 - `bin`, `obj`, `artifacts`, and log output are ignored and not tracked.
 - Restore, build, and tests succeed.
 - An existing version tag targets `HEAD`; if the tag does not exist yet, `HEAD`
@@ -177,9 +177,9 @@ manual verification, is recorded from
 ## Development preview
 
 The first public build is an alpha. Download the ZIP from GitHub Releases,
-extract it to a local folder, and run `启动 AgentPet.cmd` or
-`AgentPet.App.exe`. The app stores only its local settings under
-`%LOCALAPPDATA%\AgentPet`.
+extract it to a local folder, and run `启动 SessionPaws.cmd` or
+`SessionPaws.App.exe`. The app stores only its local settings under
+`%LOCALAPPDATA%\SessionPaws`.
 
 The default session locations are:
 
@@ -192,7 +192,7 @@ The default session locations are:
 
 ## Independent usage verification
 
-`scripts/verify-usage.ps1` reads local metadata independently of the AgentPet
+`scripts/verify-usage.ps1` reads local metadata independently of the SessionPaws
 parsers and applies provider-specific deduplication before summing a selected
 day. It never writes prompt or response content.
 
@@ -204,9 +204,9 @@ pwsh scripts/verify-codex-all-days.ps1
 The diagnostics tool can include historical files for a one-off reconciliation:
 
 ```powershell
-dotnet run --project src/AgentPet.Diagnostics -- `
+dotnet run --project src/SessionPaws.Diagnostics -- `
   "$HOME/.codex/sessions" "$env:CLAUDE_CONFIG_DIR/projects" `
-  "$env:TEMP/agentpet-diagnostics.json" --include-history
+  "$env:TEMP/sessionpaws-diagnostics.json" --include-history
 ```
 
 ## Interaction and preferences
@@ -237,7 +237,7 @@ dotnet run --project src/AgentPet.Diagnostics -- `
 Preferences are stored locally at:
 
 ```text
-%LOCALAPPDATA%\AgentPet\settings.json
+%LOCALAPPDATA%\SessionPaws\settings.json
 ```
 
 ## Project principles

@@ -30,11 +30,11 @@ Future agent hooks -----/
 
 ## Modules
 
-- `AgentPet.Core`: platform-independent domain and state machine.
-- `AgentPet.Adapters.*`: untrusted local log parsing.
-- `AgentPet.Providers`: optional quota/balance adapters.
-- `AgentPet.Skins`: skin manifest and package validation.
-- `AgentPet.App`: Windows UI and local integration.
+- `SessionPaws.Core`: platform-independent domain and state machine.
+- `SessionPaws.Adapters.*`: untrusted local log parsing.
+- `SessionPaws.Providers`: optional quota/balance adapters.
+- `SessionPaws.Skins`: skin manifest and package validation.
+- `SessionPaws.App`: Windows UI and local integration.
 
 ## Timing
 

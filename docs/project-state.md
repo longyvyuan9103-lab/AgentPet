@@ -1,4 +1,4 @@
-# AgentPet project state
+# SessionPaws project state
 
 Last verified: 2026-11-29 Asia/Shanghai at `main@cd20f2f`
 
@@ -18,8 +18,8 @@ This file is the compact recovery point for new tasks.
 ## Release
 
 - Version: `v0.1.0-alpha.1`
-- GitHub: https://github.com/longyvyuan9103-lab/AgentPet
-- Release: https://github.com/longyvyuan9103-lab/AgentPet/releases/tag/v0.1.0-alpha.1
+- GitHub: https://github.com/longyvyuan9103-lab/SessionPaws
+- Release: https://github.com/longyvyuan9103-lab/SessionPaws/releases/tag/v0.1.0-alpha.1
 - Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
@@ -93,8 +93,8 @@ This file is the compact recovery point for new tasks.
 
 - Source repository: `<source-repo>`; resolve it with
   `git rev-parse --show-toplevel`.
-- Installed application: `<install-dir>\AgentPet-0.1.0-alpha.1-win-x64`.
-- ZIP backup: `<backup-dir>\AgentPet-0.1.0-alpha.1-win-x64.zip`.
+- Installed application: `<install-dir>\SessionPaws-0.1.0-alpha.1-win-x64`.
+- ZIP backup: `<backup-dir>\SessionPaws-0.1.0-alpha.1-win-x64.zip`.
 
 The source path is temporary but currently contains the known build environment.
 Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
@@ -152,7 +152,7 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 ## New-task prompt
 
 ```text
-You are the maintainer of AgentPet, a local-first Windows desktop pet for Codex
+You are the maintainer of SessionPaws, a local-first Windows desktop pet for Codex
 and Claude Code, with `SessionPaws` approved as its future public identity. Use
 the existing repository in the current working directory.
 

@@ -1,4 +1,4 @@
-# AgentPet canonical agent guidance
+# SessionPaws canonical agent guidance
 
 ## Authority and source of truth
 
@@ -192,7 +192,7 @@ does not imply a Release.
 
 ## Project goal and state boundaries
 
-- AgentPet is the current identity of a local-first status monitor and desktop
+- SessionPaws is the current identity of a local-first status monitor and desktop
   companion for Codex and Claude Code. `SessionPaws` is the approved future
   public identity and must be migrated without moving historical tags or
   Releases.
@@ -211,7 +211,7 @@ does not imply a Release.
 
 ## Privacy boundaries
 
-AgentPet runtime rules:
+SessionPaws runtime rules:
 
 - Read only the metadata required for sessions, models, activity, and Token
   counters. The authoritative field list is `docs/privacy-allowlist.md`.
@@ -237,7 +237,7 @@ AgentPet runtime rules:
 
 Development-workflow rules:
 
-- Coding and review agents may read AgentPet repository source, tests, docs, and
+- Coding and review agents may read SessionPaws repository source, tests, docs, and
   generated diagnostics needed for the approved task.
 - Do not open real user prompt, response, or tool-output log content. If a
   parser issue cannot be reproduced synthetically, ask the user to run the
@@ -268,7 +268,7 @@ Development-workflow rules:
 - Runtime configuration changes require an explicit in-app user action,
   timestamped backup, idempotent merge, atomic replacement where supported,
   conflict detection, fast failure, and a tested rollback. Rollback must not
-  overwrite unrelated changes made after AgentPet's write.
+  overwrite unrelated changes made after SessionPaws's write.
 - New dependencies require an explicit task scope and recorded source, version,
   license, and security implications. Do not execute installer scripts supplied
   by third-party assets. Skin packages use an explicit file-type allowlist and
@@ -277,7 +277,7 @@ Development-workflow rules:
 
 ## Architecture
 
-- `AgentPet.Core` owns parsing-independent state, usage, settings, and
+- `SessionPaws.Core` owns parsing-independent state, usage, settings, and
   persistence concepts.
 - Codex and Claude adapters remain independent.
 - The WPF shell consumes snapshots and must not own parser or accounting logic.
@@ -355,8 +355,8 @@ All of the following must refer to the same candidate commit SHA:
   `origin/main`.
 - Configured Git identity and the `HEAD` author/committer metadata use GitHub
   noreply email addresses.
-- Every project referenced by `AgentPet.sln` exists and is tracked by Git.
-- The tag version equals `Version` in `AgentPet.App.csproj`.
+- Every project referenced by `SessionPaws.sln` exists and is tracked by Git.
+- The tag version equals `Version` in `SessionPaws.App.csproj`.
 - The active .NET SDK equals `global.json` and the CI workflow.
 - Build, package, and all tests pass. HEAD remains unchanged after verification.
 - The candidate SHA has a successful Windows CI run.

@@ -2,7 +2,7 @@
 
 ## Product
 
-AgentPet is the current product identity of a low-resource status monitor and
+SessionPaws is the current product identity of a low-resource status monitor and
 desktop companion for local AI coding agents. `SessionPaws` is the approved
 future public identity. It displays the active agent and model, reacts to task
 activity, and reports local token usage without storing conversation content.
@@ -40,7 +40,7 @@ activity, and reports local token usage without storing conversation content.
   model response's Token count and estimated cost. Reference prices are marked
   approximate until gateway-specific rates are confirmed.
 - Existing agent hooks remain intact during future installation steps.
-- No prompt or code content is written to AgentPet data.
+- No prompt or code content is written to SessionPaws data.
 - Parser changes preserve the explicit metadata allowlist and privacy regression
   coverage.
 - The pet hides after the configured idle timeout.

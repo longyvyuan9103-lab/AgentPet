@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-AgentPet is pre-release software. Security fixes are applied to the latest
+SessionPaws is pre-release software. Security fixes are applied to the latest
 development version.
 
 ## Reporting

@@ -1,4 +1,4 @@
-# AgentPet rules entry point
+# SessionPaws rules entry point
 
 The authoritative project contract is
 [`docs/ai/agent-guidance.md`](docs/ai/agent-guidance.md). Read that file

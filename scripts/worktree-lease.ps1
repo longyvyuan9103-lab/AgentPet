@@ -308,13 +308,13 @@ finally {
 }
 $worktreeHash = $worktreeHash.Substring(0, 16).ToLowerInvariant()
 
-$leaseRoot = Join-Path $commonDirectory "agentpet-leases"
+$leaseRoot = Join-Path $commonDirectory "sessionpaws-leases"
 $archiveRoot = Join-Path $leaseRoot "archive"
 $leasePath = Join-Path $leaseRoot "$worktreeHash.lock"
 
 $mutex = [System.Threading.Mutex]::new(
     $false,
-    "Global\AgentPet.WorktreeLease.$worktreeHash")
+    "Global\SessionPaws.WorktreeLease.$worktreeHash")
 $mutexAcquired = $false
 try {
     try {

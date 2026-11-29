@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Version>0.1.0-alpha.1</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Authors>SessionPaws contributors</Authors>
+    <Description>Local-first Windows desktop pet for Codex and Claude Code.</Description>
+    <PublishTrimmed>false</PublishTrimmed>
+    <IncludeCommunitySkins Condition="'$(IncludeCommunitySkins)' == '' and '$(Configuration)' == 'Debug'">true</IncludeCommunitySkins>
+    <IncludeCommunitySkins Condition="'$(IncludeCommunitySkins)' == ''">false</IncludeCommunitySkins>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SessionPaws.Adapters.Claude\SessionPaws.Adapters.Claude.csproj" />
+    <ProjectReference Include="..\SessionPaws.Adapters.Codex\SessionPaws.Adapters.Codex.csproj" />
+    <ProjectReference Include="..\SessionPaws.Core\SessionPaws.Core.csproj" />
+    <ProjectReference Include="..\SessionPaws.Skins\SessionPaws.Skins.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IncludeCommunitySkins)' == 'true'">
+    <Content Include="..\..\skins\Optional\**\*">
+      <Link>skins\Optional\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

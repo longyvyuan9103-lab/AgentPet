@@ -1,9 +1,9 @@
 ---
-description: AgentPet Cursor adapter to the authoritative AGENTS contract
+description: SessionPaws Cursor adapter to the authoritative AGENTS contract
 alwaysApply: true
 ---
 
-# AgentPet Cursor entry point
+# SessionPaws Cursor entry point
 
 Read `AGENTS.md`, then read the canonical project contract at
 `docs/ai/agent-guidance.md` and the current state at `docs/project-state.md`

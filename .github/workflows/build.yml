@@ -27,13 +27,13 @@ jobs:
         run: dotnet --info
 
       - name: Restore
-        run: dotnet restore AgentPet.sln --configfile NuGet.Config --verbosity normal
+        run: dotnet restore SessionPaws.sln --configfile NuGet.Config --verbosity normal
 
       - name: Build
-        run: dotnet build AgentPet.sln --no-restore
+        run: dotnet build SessionPaws.sln --no-restore
 
       - name: Test
-        run: dotnet test AgentPet.sln --no-build --no-restore
+        run: dotnet test SessionPaws.sln --no-build --no-restore
 
       - name: Release preflight regression tests
         shell: pwsh

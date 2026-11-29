@@ -42,17 +42,17 @@ function Invoke-Git {
 function New-Fixture {
     $fixture = Join-Path $suiteRoot ("f" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 
-    New-Item -ItemType Directory -Path (Join-Path $fixture "src\AgentPet.App") -Force |
+    New-Item -ItemType Directory -Path (Join-Path $fixture "src\SessionPaws.App") -Force |
         Out-Null
-    Set-Content -LiteralPath (Join-Path $fixture "AgentPet.sln") -Encoding utf8 -Value @'
+    Set-Content -LiteralPath (Join-Path $fixture "SessionPaws.sln") -Encoding utf8 -Value @'
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentPet.App", "src\AgentPet.App\AgentPet.App.csproj", "{76648DC2-3459-4357-8B59-8236E506E705}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SessionPaws.App", "src\SessionPaws.App\SessionPaws.App.csproj", "{76648DC2-3459-4357-8B59-8236E506E705}"
 EndProject
 Global
 EndGlobal
 '@
-    Set-Content -LiteralPath (Join-Path $fixture "src\AgentPet.App\AgentPet.App.csproj") `
+    Set-Content -LiteralPath (Join-Path $fixture "src\SessionPaws.App\SessionPaws.App.csproj") `
         -Encoding utf8 `
         -Value '<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>'
     Set-Content -LiteralPath (Join-Path $fixture ".gitignore") -Encoding utf8 -Value @'
@@ -202,7 +202,7 @@ try {
         -AdditionalArguments @("-SkipRemote") `
         -VersionTag "v1.2.4"
     Assert-True ($result.ExitCode -ne 0) "tag version mismatch is rejected"
-    Assert-True (($result.Output -join "`n") -match "does not match AgentPet.App.csproj") `
+    Assert-True (($result.Output -join "`n") -match "does not match SessionPaws.App.csproj") `
         "tag mismatch reports the reason"
 
     $fixture = New-Fixture
@@ -232,14 +232,14 @@ try {
     Assert-True ($result.ExitCode -ne 0) "non-noreply HEAD commit email is rejected"
 
     $fixture = New-Fixture
-    Set-Content -LiteralPath (Join-Path $fixture "src\AgentPet.App\Untracked.csproj") `
+    Set-Content -LiteralPath (Join-Path $fixture "src\SessionPaws.App\Untracked.csproj") `
         -Encoding utf8 `
         -Value '<Project />'
-    $solutionPath = Join-Path $fixture "AgentPet.sln"
+    $solutionPath = Join-Path $fixture "SessionPaws.sln"
     $solutionText = Get-Content -LiteralPath $solutionPath -Raw
     $solutionText = $solutionText.Replace(
         "EndProject",
-        'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Untracked", "src\AgentPet.App\Untracked.csproj", "{AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA}"' +
+        'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Untracked", "src\SessionPaws.App\Untracked.csproj", "{AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA}"' +
             [Environment]::NewLine +
             "EndProject" +
             [Environment]::NewLine +
@@ -252,11 +252,11 @@ try {
         "untracked solution project reports the reason"
 
     $fixture = New-Fixture
-    $trackedOutput = Join-Path $fixture "src\AgentPet.App\bin\release-check.dll"
+    $trackedOutput = Join-Path $fixture "src\SessionPaws.App\bin\release-check.dll"
     New-Item -ItemType Directory -Path (Split-Path -Parent $trackedOutput) -Force |
         Out-Null
     Set-Content -LiteralPath $trackedOutput -Value "tracked output"
-    Invoke-Git $fixture @("add", "-f", "src/AgentPet.App/bin/release-check.dll") |
+    Invoke-Git $fixture @("add", "-f", "src/SessionPaws.App/bin/release-check.dll") |
         Out-Null
     Invoke-Git $fixture @("commit", "-q", "-m", "track build output") | Out-Null
     $result = Invoke-Preflight -Fixture $fixture -AdditionalArguments @("-SkipRemote")

@@ -19,7 +19,7 @@ The complete upstream MIT license is distributed at
 `skins/Optional/deepseek-whale/LICENSE.txt` and
 `skins/Optional/claude-warm/LICENSE.txt`.
 
-These assets are treated as a replaceable skin resource. AgentPet code remains
+These assets are treated as a replaceable skin resource. SessionPaws code remains
 under the repository's MIT license, and future imported skins must retain their
 own attribution and redistribution-compatible license.
 

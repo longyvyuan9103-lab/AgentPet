@@ -8,8 +8,8 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $artifactsRoot = Join-Path $repoRoot "artifacts"
 $packageRoot = Join-Path $artifactsRoot "package"
-$publishRoot = Join-Path $packageRoot "AgentPet-$Version-win-x64"
-$zipPath = Join-Path $packageRoot "AgentPet-$Version-win-x64.zip"
+$publishRoot = Join-Path $packageRoot "SessionPaws-$Version-win-x64"
+$zipPath = Join-Path $packageRoot "SessionPaws-$Version-win-x64.zip"
 $stagingRoot = Join-Path $artifactsRoot (
     "package-staging-" + [guid]::NewGuid().ToString("N"))
 $stagingPublishRoot = Join-Path $stagingRoot "publish"
@@ -60,7 +60,7 @@ Push-Location $repoRoot
 try {
     $restoreArguments = @(
         "restore",
-        "src/AgentPet.App/AgentPet.App.csproj",
+        "src/SessionPaws.App/SessionPaws.App.csproj",
         "--configfile",
         "NuGet.Config",
         "--runtime",
@@ -77,7 +77,7 @@ try {
     }
 
     if (-not $SkipTests) {
-        & $dotnet test "AgentPet.sln" --no-restore
+        & $dotnet test "SessionPaws.sln" --no-restore
         if ($LASTEXITCODE -ne 0) {
             throw "dotnet test failed."
         }
@@ -85,7 +85,7 @@ try {
 
     $includeCommunitySkinsValue =
         $IncludeCommunitySkins.IsPresent.ToString().ToLowerInvariant()
-    & $dotnet publish "src/AgentPet.App/AgentPet.App.csproj" `
+    & $dotnet publish "src/SessionPaws.App/SessionPaws.App.csproj" `
         --configuration Release `
         --runtime win-x64 `
         --self-contained true `
@@ -107,18 +107,18 @@ finally {
     Pop-Location
 }
 
-$publishedExecutable = Join-Path $stagingPublishRoot "AgentPet.App.exe"
+$publishedExecutable = Join-Path $stagingPublishRoot "SessionPaws.App.exe"
 if (-not (Test-Path -LiteralPath $publishedExecutable -PathType Leaf)) {
-    throw "The self-contained publish did not produce AgentPet.App.exe."
+    throw "The self-contained publish did not produce SessionPaws.App.exe."
 }
 
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md"), `
     (Join-Path $repoRoot "LICENSE"), `
     (Join-Path $repoRoot "THIRD_PARTY.md") `
     -Destination $stagingPublishRoot
-Set-Content -LiteralPath (Join-Path $stagingPublishRoot "启动 AgentPet.cmd") `
+Set-Content -LiteralPath (Join-Path $stagingPublishRoot "启动 SessionPaws.cmd") `
     -Encoding utf8 `
-    -Value @("@echo off`r`nstart `"`" `"%~dp0AgentPet.App.exe`"`r`n")
+    -Value @("@echo off`r`nstart `"`" `"%~dp0SessionPaws.App.exe`"`r`n")
 
 Compress-Archive -LiteralPath $stagingPublishRoot `
     -DestinationPath $stagingZipPath `

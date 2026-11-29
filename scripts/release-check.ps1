@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
-    [string]$Solution = "AgentPet.sln",
+    [string]$Solution = "SessionPaws.sln",
     [string]$Branch = "main",
     [string]$Remote = "origin",
     [string]$VersionTag,
@@ -74,7 +74,7 @@ function Get-ApplicationVersion {
     param([string[]]$ProjectPaths)
 
     $appProject = $ProjectPaths |
-        Where-Object { [System.IO.Path]::GetFileName($_) -eq "AgentPet.App.csproj" } |
+        Where-Object { [System.IO.Path]::GetFileName($_) -eq "SessionPaws.App.csproj" } |
         Select-Object -First 1
     if (-not $appProject) {
         return $null
@@ -144,7 +144,7 @@ function Invoke-DotnetStep {
     $true
 }
 
-Write-Output "AgentPet release preflight"
+Write-Output "SessionPaws release preflight"
 Write-Output "Repository: $script:repoRoot"
 
 if ($Release -and ($SkipRemote -or $SkipBuild -or $SkipTests -or $AllowDirty)) {
@@ -320,8 +320,8 @@ else {
 }
 
 $ignoredCandidates = @(
-    "src/AgentPet.App/bin/release-check.probe",
-    "src/AgentPet.App/obj/release-check.probe",
+    "src/SessionPaws.App/bin/release-check.probe",
+    "src/SessionPaws.App/obj/release-check.probe",
     "artifacts/release-check.probe",
     "work/release-check.log",
     "release-check.log"
@@ -363,7 +363,7 @@ if ($Release -and [string]::IsNullOrWhiteSpace($VersionTag)) {
 }
 if ([string]::IsNullOrWhiteSpace($VersionTag)) {
     if ([string]::IsNullOrWhiteSpace($applicationVersion)) {
-        Write-Result FAIL "VersionTag was not supplied and AgentPet.App.csproj has no Version property."
+        Write-Result FAIL "VersionTag was not supplied and SessionPaws.App.csproj has no Version property."
     }
     else {
         $VersionTag = "v$applicationVersion"
@@ -376,13 +376,13 @@ if (-not [string]::IsNullOrWhiteSpace($VersionTag)) {
     }
     else {
         if ([string]::IsNullOrWhiteSpace($applicationVersion)) {
-            Write-Result FAIL "AgentPet.App.csproj has no Version property."
+            Write-Result FAIL "SessionPaws.App.csproj has no Version property."
         }
         elseif ($VersionTag.Substring(1) -cne $applicationVersion) {
-            Write-Result FAIL "Version tag '$VersionTag' does not match AgentPet.App.csproj version '$applicationVersion'."
+            Write-Result FAIL "Version tag '$VersionTag' does not match SessionPaws.App.csproj version '$applicationVersion'."
         }
         else {
-            Write-Result PASS "Version tag matches AgentPet.App.csproj version '$applicationVersion'."
+            Write-Result PASS "Version tag matches SessionPaws.App.csproj version '$applicationVersion'."
         }
 
         $localTag = Invoke-Git -Arguments @(

@@ -8,7 +8,7 @@ settings by itself.
 Description:
 
 ```text
-AgentPet (planned rename: SessionPaws) — Local-first status monitor and desktop
+SessionPaws (planned rename: SessionPaws) — Local-first status monitor and desktop
 companion for Codex and Claude Code. 本地优先的 AI 编程代理状态监视桌宠。
 ```
 
