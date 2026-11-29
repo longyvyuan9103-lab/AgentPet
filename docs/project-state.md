@@ -11,8 +11,9 @@ This file is the compact recovery point for new tasks.
   guidance, and lease automation have dedicated PowerShell regression suites.
 - Manual/environment verification: several GUI, mixed-DPI, performance, live
   rotation, and provider-billing gates remain open.
-- Release: `v0.1.0-alpha.1` is published. The current guidance and automation
-  candidate has not been committed or remotely verified.
+- Release: `v0.1.0-alpha.1` is published. The feature branch contains the
+  guidance and automation hardening candidate; the latest pushed SHA must have
+  a green remote CI run before merge.
 
 ## Release
 
@@ -22,7 +23,7 @@ This file is the compact recovery point for new tasks.
 - Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Release status: public pre-release
 - Windows CI: green for remote `main` at `c3732111d7622f1c1db518d03fb86db1ff7fd344`
-- Automated tests: 102 C# tests, 24 release-preflight assertions, 24
+- Automated tests: 102 C# tests, 27 release-preflight assertions, 24
   worktree-lease assertions, and 7 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
@@ -43,9 +44,9 @@ This file is the compact recovery point for new tasks.
 - Release preflight checks for clean worktree, branch/remote parity, private Git
   identity, solution project tracking, ignored output, build/tests, and tag
   targets.
-- The Windows CI workflow is configured to run the release-preflight regression
-  suite after the C# build and tests; this local change is not remotely verified
-  yet.
+- The Windows CI workflow runs all PowerShell regression suites after the C#
+  build and tests. Each suite explicitly returns success after expected negative
+  assertions so the Actions wrapper cannot misread a stale `LASTEXITCODE`.
 - Agent guidance uses one authoritative contract, an explicit worktree lease,
   separated runtime/development privacy boundaries, exact-SHA release gates, and
   a self-contained packet for independent Claude/GPT review.
@@ -103,9 +104,8 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - Early Git history contains a placeholder author and a public Gmail address.
 - The machine has .NET runtimes but no permanent .NET 8 SDK.
 - The second-round Claude/GPT findings were reconciled locally; a targeted
-  confirmation review, remote push, and successful CI run still remain.
-- The current candidate is committed on `codex/security-guidance-hardening` but
-  is not pushed or remotely verified.
+  confirmation review remains, and the latest pushed candidate must pass remote
+  CI before merge.
 - Structural guidance checks cannot detect arbitrary natural-language policy
   contradictions; semantic review remains required.
 - Provider balance credentials and user-consent handling require product design

@@ -1,11 +1,22 @@
 #Requires -Version 7.0
 
+param(
+    [switch]$VerifyExitContract
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $releaseCheck = Join-Path $repoRoot "scripts\release-check.ps1"
 $powerShell = Join-Path $PSHOME "pwsh.exe"
+
+if ($VerifyExitContract) {
+    $global:LASTEXITCODE = 1
+    Write-Output "Release preflight test suite exit contract verified."
+    exit 0
+}
+
 $testBase = [System.IO.Path]::GetFullPath((Join-Path $repoRoot "work\rct"))
 $suiteId = [guid]::NewGuid().ToString("N").Substring(0, 8)
 $suiteRoot = Join-Path $testBase $suiteId
@@ -104,6 +115,23 @@ function Assert-True {
     Write-Output "[PASS] $Name"
 }
 
+function Invoke-SuiteExitContract {
+    param(
+        [Parameter(Mandatory)]
+        [string]$SuiteFile
+    )
+
+    $suitePath = Join-Path $repoRoot "tests\$SuiteFile"
+    $escapedPath = $suitePath.Replace("'", "''")
+    $command = "& '$escapedPath' -VerifyExitContract; " +
+        "if ((Test-Path -LiteralPath variable:\LASTEXITCODE)) { exit `$LASTEXITCODE }"
+    $output = & $powerShell -NoProfile -Command $command 2>&1
+    [pscustomobject]@{
+        ExitCode = $LASTEXITCODE
+        Output = @($output | ForEach-Object { "$_" })
+    }
+}
+
 function Remove-TestDirectory {
     param(
         [Parameter(Mandatory)]
@@ -142,6 +170,16 @@ function Remove-TestDirectory {
 }
 
 try {
+    foreach ($suiteFile in @(
+        "release-check.Tests.ps1",
+        "worktree-lease.Tests.ps1",
+        "guidance-check.Tests.ps1"
+    )) {
+        $exitContract = Invoke-SuiteExitContract -SuiteFile $suiteFile
+        Assert-True ($exitContract.ExitCode -eq 0) `
+            "$suiteFile exits successfully after an expected native-command failure"
+    }
+
     $result = Invoke-Preflight -Fixture (New-Fixture) -AdditionalArguments @("-SkipRemote")
     Assert-True ($result.ExitCode -eq 0) "clean fixture passes"
     Assert-True (($result.Output -join "`n") -match "All 1 solution projects") `
@@ -270,3 +308,5 @@ obj/
 finally {
     Remove-TestDirectory -Path $suiteRoot
 }
+
+exit 0

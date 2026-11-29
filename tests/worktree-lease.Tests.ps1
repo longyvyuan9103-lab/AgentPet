@@ -1,11 +1,22 @@
 #Requires -Version 7.0
 
+param(
+    [switch]$VerifyExitContract
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $leaseScript = Join-Path $repoRoot "scripts\worktree-lease.ps1"
 $powerShell = Join-Path $PSHOME "pwsh.exe"
+
+if ($VerifyExitContract) {
+    $global:LASTEXITCODE = 1
+    Write-Output "Worktree lease test suite exit contract verified."
+    exit 0
+}
+
 $testBase = [System.IO.Path]::GetFullPath((Join-Path $repoRoot "work\wlt"))
 $suiteRoot = Join-Path $testBase ([guid]::NewGuid().ToString("N").Substring(0, 8))
 $testsRun = 0
@@ -281,3 +292,5 @@ finally {
         }
     }
 }
+
+exit 0
