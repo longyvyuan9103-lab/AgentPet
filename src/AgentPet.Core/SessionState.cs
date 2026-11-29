@@ -22,7 +22,9 @@ public sealed record SessionState(
             Activity = agentEvent.Activity,
             Usage = Usage.Add(agentEvent.Usage),
             LastUsage = agentEvent.Usage.IsZero ? LastUsage : agentEvent.Usage,
-            LastActivity = agentEvent.Timestamp,
+            LastActivity = agentEvent.Timestamp > LastActivity
+                ? agentEvent.Timestamp
+                : LastActivity,
             Detail = agentEvent.Detail,
         };
     }

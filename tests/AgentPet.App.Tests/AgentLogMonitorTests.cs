@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.Json;
 
 using AgentPet.App.Services;
 using AgentPet.Core;
@@ -130,6 +131,67 @@ public sealed class AgentLogMonitorTests
             Assert.DoesNotContain("private sentinel", stateText, StringComparison.Ordinal);
             Assert.DoesNotContain(directory, stateText, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("private-session.jsonl", stateText, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Refresh_BoundsUntrustedIdentifiersBeforeCheckpoint()
+    {
+        var directory = CreateSandbox();
+        try
+        {
+            var logPath = Path.Combine(directory, "codex", "sessions", "session.jsonl");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            var longSession = "sha256:" + new string('x', 1000);
+            var longModel = new string('m', 300);
+            var longProvider = new string('p', 200);
+            var lines = new[]
+            {
+                JsonSerializer.Serialize(new
+                {
+                    type = "session_meta",
+                    payload = new
+                    {
+                        id = longSession,
+                        model_provider = longProvider,
+                    },
+                }),
+                JsonSerializer.Serialize(new
+                {
+                    type = "turn_context",
+                    payload = new
+                    {
+                        turn_id = "turn-1",
+                        model = longModel,
+                    },
+                }),
+                """{"type":"token_usage_record","payload":{"turn_id":"turn-1","response_id":"response-1","usage":{"input_tokens":10,"output_tokens":5,"total_tokens":15}}}""",
+            };
+            File.WriteAllText(logPath, string.Join('\n', lines) + "\n");
+            var statePath = Path.Combine(directory, "state", "monitor-state.json");
+
+            using (var monitor = new AgentLogMonitor(BuildOptions(directory)))
+            {
+                await monitor.RefreshAsync();
+            }
+
+            var stateText = File.ReadAllText(statePath);
+            var state = JsonNode.Parse(stateText)!;
+            var session = state["sessions"]![0]!;
+            var sessionId = session["sessionId"]!.GetValue<string>();
+            var model = session["model"]!.GetValue<string>();
+            var provider = session["provider"]!.GetValue<string>();
+
+            Assert.Matches("^sha256:[0-9A-F]{64}$", sessionId);
+            Assert.Equal(AgentMetadata.MaxModelLength, model.Length);
+            Assert.Equal(AgentMetadata.MaxProviderLength, provider.Length);
+            Assert.DoesNotContain(longSession, stateText, StringComparison.Ordinal);
+            Assert.DoesNotContain(longModel, stateText, StringComparison.Ordinal);
+            Assert.DoesNotContain(longProvider, stateText, StringComparison.Ordinal);
         }
         finally
         {

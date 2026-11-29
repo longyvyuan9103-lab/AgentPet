@@ -1,5 +1,6 @@
 using AgentPet.Adapters.Claude;
 using AgentPet.Core;
+using System.Text.Json;
 
 namespace AgentPet.Adapters.Tests;
 
@@ -65,5 +66,38 @@ public sealed class ClaudeEventParserTests
         Assert.NotNull(first);
         Assert.NotNull(second);
         Assert.Equal(first.DedupeKey, second.DedupeKey);
+    }
+
+    [Fact]
+    public void ParseLine_BoundsModelAndSaturatesTokenTotal()
+    {
+        var parser = new ClaudeEventParser();
+        var longModel = new string('m', AgentMetadata.MaxModelLength + 50);
+        var result = parser.ParseLine(
+            JsonSerializer.Serialize(new
+            {
+                type = "assistant",
+                sessionId = new string('s', AgentMetadata.MaxSessionIdLength + 50),
+                message = new
+                {
+                    id = "message-1",
+                    model = longModel,
+                    usage = new
+                    {
+                        input_tokens = long.MaxValue,
+                        cache_creation_input_tokens = long.MaxValue,
+                        cache_read_input_tokens = -10,
+                        output_tokens = long.MaxValue,
+                    },
+                },
+            }),
+            DateTimeOffset.Parse("2026-11-24T12:00:00+08:00"));
+
+        Assert.NotNull(result);
+        Assert.Equal(AgentMetadata.MaxSessionIdLength, result.SessionId.Length);
+        Assert.Equal(AgentMetadata.MaxModelLength, result.Model!.Length);
+        Assert.Equal(AgentMetadata.MaxTokenValue, result.Usage.TotalTokens);
+        Assert.Equal(0, result.Usage.CachedInputTokens);
+        Assert.True(result.Usage.IsValid);
     }
 }

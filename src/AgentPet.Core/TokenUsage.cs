@@ -23,12 +23,57 @@ public readonly record struct TokenUsage(
         ReasoningOutputTokens == 0 &&
         TotalTokens == 0;
 
+    public bool IsValid =>
+        IsComponentValid(InputTokens) &&
+        IsComponentValid(CachedInputTokens) &&
+        IsComponentValid(CacheWriteInputTokens) &&
+        IsComponentValid(OutputTokens) &&
+        IsComponentValid(ReasoningOutputTokens) &&
+        IsComponentValid(TotalTokens);
+
     public TokenUsage Add(TokenUsage other) =>
         new(
-            InputTokens + other.InputTokens,
-            CachedInputTokens + other.CachedInputTokens,
-            CacheWriteInputTokens + other.CacheWriteInputTokens,
-            OutputTokens + other.OutputTokens,
-            ReasoningOutputTokens + other.ReasoningOutputTokens,
-            TotalTokens + other.TotalTokens);
+            SaturatingAdd(InputTokens, other.InputTokens),
+            SaturatingAdd(CachedInputTokens, other.CachedInputTokens),
+            SaturatingAdd(CacheWriteInputTokens, other.CacheWriteInputTokens),
+            SaturatingAdd(OutputTokens, other.OutputTokens),
+            SaturatingAdd(ReasoningOutputTokens, other.ReasoningOutputTokens),
+            SaturatingAdd(TotalTokens, other.TotalTokens));
+
+    public TokenUsage Sanitize() =>
+        new(
+            AgentMetadata.NormalizeTokenValue(InputTokens),
+            AgentMetadata.NormalizeTokenValue(CachedInputTokens),
+            AgentMetadata.NormalizeTokenValue(CacheWriteInputTokens),
+            AgentMetadata.NormalizeTokenValue(OutputTokens),
+            AgentMetadata.NormalizeTokenValue(ReasoningOutputTokens),
+            AgentMetadata.NormalizeTokenValue(TotalTokens));
+
+    public static long ComputeTotal(params long[] components) =>
+        Math.Min(
+            AgentMetadata.MaxTokenValue,
+            SaturatingAddMany(components));
+
+    private static bool IsComponentValid(long value) =>
+        value is >= 0 and <= AgentMetadata.MaxTokenValue;
+
+    private static long SaturatingAdd(long left, long right)
+    {
+        var normalizedLeft = Math.Max(0, left);
+        var normalizedRight = Math.Max(0, right);
+        return normalizedLeft > long.MaxValue - normalizedRight
+            ? long.MaxValue
+            : normalizedLeft + normalizedRight;
+    }
+
+    private static long SaturatingAddMany(IEnumerable<long> values)
+    {
+        var total = 0L;
+        foreach (var value in values)
+        {
+            total = SaturatingAdd(total, value);
+        }
+
+        return total;
+    }
 }

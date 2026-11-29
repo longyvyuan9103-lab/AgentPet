@@ -12,6 +12,7 @@ public sealed class MonitorStateStoreTests
         try
         {
             var store = new MonitorStateStore(path);
+            var dedupeKey = "sha256:" + new string('A', 64);
             store.Save(new MonitoringCheckpoint
             {
                 Generation = 17,
@@ -23,7 +24,7 @@ public sealed class MonitorStateStoreTests
                 {
                     ["file-hash"] = "123:line:ABCDEF",
                 },
-                SeenDedupeKeys = ["response-1"],
+                SeenDedupeKeys = [dedupeKey],
                 Usage =
                 [
                     new UsageAggregate(
@@ -42,7 +43,7 @@ public sealed class MonitorStateStoreTests
             Assert.Equal(
                 "123:line:ABCDEF",
                 loaded.FileFingerprints["file-hash"]);
-            Assert.Contains("response-1", loaded.SeenDedupeKeys);
+            Assert.Contains(dedupeKey, loaded.SeenDedupeKeys);
             Assert.Equal(120, Assert.Single(loaded.Usage).Usage.TotalTokens);
         }
         finally
@@ -91,6 +92,7 @@ public sealed class MonitorStateStoreTests
     [InlineData("""{"version":1,"usage":[null]}""")]
     [InlineData("""{"version":1,"parserContexts":{"file":null}}""")]
     [InlineData("""{"version":1,"parserContexts":{"file":{"agent":0,"sessionId":"s","turnModels":null}}}""")]
+    [InlineData("""{"version":1,"seenDedupeKeys":["response-1"]}""")]
     public void Load_SemanticallyInvalidCheckpointIsArchivedAndRebuilt(
         string json)
     {

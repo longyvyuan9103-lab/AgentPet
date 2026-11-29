@@ -4,6 +4,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Bounded untrusted session, turn, model, provider, timestamp, and Token values;
+  capped retained state collections; and added saturating accounting arithmetic.
 - Aligned the published product identity, AI-assisted development disclosure,
   project state, review packet, acceptance evidence, and current skin-format
   documentation.

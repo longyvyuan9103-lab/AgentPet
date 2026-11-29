@@ -26,8 +26,10 @@ public static class JsonElementExtensions
 
         return property.ValueKind switch
         {
-            JsonValueKind.Number when property.TryGetInt64(out var value) => value,
-            JsonValueKind.String when long.TryParse(property.GetString(), out var value) => value,
+            JsonValueKind.Number when property.TryGetInt64(out var value) =>
+                AgentMetadata.NormalizeTokenValue(value),
+            JsonValueKind.String when long.TryParse(property.GetString(), out var value) =>
+                AgentMetadata.NormalizeTokenValue(value),
             _ => 0,
         };
     }
@@ -37,12 +39,13 @@ public static class JsonElementExtensions
         DateTimeOffset fallback)
     {
         var value = element.GetStringOrNull("timestamp");
-        return DateTimeOffset.TryParse(
+        var parsed = DateTimeOffset.TryParse(
             value,
             CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
             out var timestamp)
             ? timestamp
             : fallback;
+        return AgentMetadata.NormalizeTimestamp(parsed);
     }
 }

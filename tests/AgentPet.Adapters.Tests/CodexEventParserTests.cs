@@ -1,5 +1,6 @@
 using AgentPet.Adapters.Codex;
 using AgentPet.Core;
+using System.Text.Json;
 
 namespace AgentPet.Adapters.Tests;
 
@@ -62,5 +63,62 @@ public sealed class CodexEventParserTests
         Assert.Null(eventMessage);
         Assert.NotNull(record);
         Assert.Equal(120, record.Usage.TotalTokens);
+    }
+
+    [Fact]
+    public void ParseLine_ComputesMissingTotalAndClampsUntrustedMetadata()
+    {
+        var parser = new CodexEventParser();
+        var fallback = DateTimeOffset.Parse("2026-11-24T12:00:00+08:00");
+        var longModel = new string('m', AgentMetadata.MaxModelLength + 50);
+        var longProvider = new string('p', AgentMetadata.MaxProviderLength + 50);
+        var longSession = new string('s', AgentMetadata.MaxSessionIdLength + 50);
+        parser.ParseLine(
+            JsonSerializer.Serialize(new
+            {
+                type = "session_meta",
+                payload = new
+                {
+                    id = longSession,
+                    model_provider = longProvider,
+                },
+            }),
+            fallback);
+        parser.ParseLine(
+            JsonSerializer.Serialize(new
+            {
+                type = "turn_context",
+                payload = new
+                {
+                    turn_id = "turn-1",
+                    model = longModel,
+                },
+            }),
+            fallback);
+
+        var result = parser.ParseLine(
+            """{"type":"token_usage_record","timestamp":"9999-12-31T23:59:59Z","payload":{"turn_id":"turn-1","usage":{"input_tokens":100,"cached_input_tokens":50,"cache_write_input_tokens":0,"output_tokens":20,"reasoning_output_tokens":5}}}""",
+            fallback);
+
+        Assert.NotNull(result);
+        Assert.Equal(AgentMetadata.MaxSessionIdLength, result.SessionId.Length);
+        Assert.Equal(AgentMetadata.MaxModelLength, result.Model!.Length);
+        Assert.Equal(AgentMetadata.MaxProviderLength, result.Provider!.Length);
+        Assert.Equal(120, result.Usage.TotalTokens);
+        Assert.True(result.Timestamp <= DateTimeOffset.UtcNow.AddMinutes(6));
+    }
+
+    [Fact]
+    public void ParseLine_RejectsNegativeAndOversizedTokenValues()
+    {
+        var parser = new CodexEventParser();
+        var result = parser.ParseLine(
+            """{"type":"token_usage_record","payload":{"usage":{"input_tokens":-100,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":200,"reasoning_output_tokens":0,"total_tokens":999999999999999999}}}""",
+            DateTimeOffset.Parse("2026-11-24T12:00:00+08:00"));
+
+        Assert.NotNull(result);
+        Assert.Equal(0, result.Usage.InputTokens);
+        Assert.Equal(AgentMetadata.MaxTokenValue, result.Usage.TotalTokens);
+        Assert.True(result.Usage.IsValid);
     }
 }
