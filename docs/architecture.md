@@ -110,6 +110,8 @@ Future agent hooks -----/
   the pet surface.
 - Dragging uses a single pointer-delta loop; WPF `DragMove` is not combined with
   concurrent position clamping, which previously caused flicker and jumps.
+- UI display sequence values and monitor snapshot sequence values are tracked
+  independently so repeated forced refreshes cannot discard newer monitor data.
 - The bubble overlaps the pet's top edge instead of occupying a separate full
   row. Transparent margin is excluded from the screen-edge calculation, so the
   visible pet can reach all work-area edges without hiding below the taskbar.
@@ -120,3 +122,9 @@ Future agent hooks -----/
 - A lightweight window-title probe treats a visible `Claude` desktop window as
   an external presence state. This changes the displayed agent/skin but does not
   claim access to Claude Desktop usage or billing.
+- Log reading receives the monitor stop token and checks cancellation between
+  buffer reads, bounding shutdown work during large-file scans.
+- Watcher-driven deletion and periodic reconciliation share one cursor-removal
+  path that records checkpoint cleanup keys.
+- Checkpoint save failures increment a diagnostics counter while accounting
+  remains in memory for a later retry.

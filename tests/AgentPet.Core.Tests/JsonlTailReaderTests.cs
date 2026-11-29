@@ -102,4 +102,27 @@ public sealed class JsonlTailReaderTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void VisitCompleteLines_HonorsCancellationBeforeReading()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            File.WriteAllText(path, "{}\n");
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            Assert.Throws<OperationCanceledException>(() =>
+                JsonlTailReader.VisitCompleteLines(
+                    path,
+                    0,
+                    (_, _) => { },
+                    cancellationToken: cancellation.Token));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

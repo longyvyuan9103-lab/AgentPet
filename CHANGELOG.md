@@ -4,6 +4,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+- Fixed UI snapshot ordering, added monitor cancellation and watcher deletion
+  cleanup coverage, and exposed checkpoint save failures in diagnostics.
 - Bounded untrusted session, turn, model, provider, timestamp, and Token values;
   capped retained state collections; and added saturating accounting arithmetic.
 - Aligned the published product identity, AI-assisted development disclosure,

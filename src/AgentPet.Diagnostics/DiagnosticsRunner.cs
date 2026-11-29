@@ -115,6 +115,7 @@ public static class DiagnosticsRunner
                 snapshot.SessionCount,
                 snapshot.Sequence,
                 monitor.CheckpointWriteCount,
+                monitor.CheckpointSaveFailureCount,
                 CodexSessionsAvailable = Directory.Exists(options.CodexSessionsPath),
                 ClaudeProjectsAvailable = Directory.Exists(options.ClaudeProjectsPath),
                 StateStorage = hasExplicitStatePath ? "explicit" : "temporary",
