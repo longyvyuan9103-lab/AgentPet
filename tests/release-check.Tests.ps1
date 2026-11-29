@@ -309,6 +309,17 @@ obj/
         $packageScript -match
             '\$stagingPublishRoot = Join-Path \$stagingRoot "SessionPaws-\$Version-win-x64"') `
         "package staging root uses the canonical versioned directory"
+    $appVersion = [regex]::Match(
+        $packageScript,
+        '\[string\]\$Version = "([^"]+)"').Groups[1].Value
+    $projectVersion = [regex]::Match(
+        (Get-Content -Raw -LiteralPath (
+            Join-Path $repoRoot "src\SessionPaws.App\SessionPaws.App.csproj")),
+        '<Version>([^<]+)</Version>').Groups[1].Value
+    Assert-True (
+        -not [string]::IsNullOrWhiteSpace($appVersion) -and
+        $appVersion -eq $projectVersion) `
+        "package default version matches SessionPaws.App.csproj"
 
     Write-Output "Release preflight tests passed: $testsRun assertions."
 }

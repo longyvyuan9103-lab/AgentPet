@@ -10,7 +10,9 @@ hardening pass is recorded in
 verification is recorded in
 `work/collab/20261129-2221-cost-classification-codex.md`. Packaging-root
 verification is recorded in
-`work/collab/20261129-2236-package-root-verification-codex.md`.
+`work/collab/20261129-2236-package-root-verification-codex.md`. The alpha.2
+release-candidate pass is recorded in
+`work/collab/20261129-2257-alpha2-release-candidate-codex.md`.
 
 This file is the compact recovery point for new tasks.
 
@@ -25,6 +27,8 @@ This file is the compact recovery point for new tasks.
   contains the merged governance, checkpoint-recovery, diagnostics-privacy, and
   CI hardening. The SessionPaws source migration is local to this task and has
   not been published.
+- Release candidate: `0.1.0-alpha.2` is prepared locally on
+  `codex/sessionpaws-alpha2`; it has not been pushed, tagged, or published.
 
 ## Release
 
@@ -35,11 +39,18 @@ This file is the compact recovery point for new tasks.
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
   `aab5eff410bed62614594ddf944a8790f98d8c22` (run `46265434314`)
-- Local automated tests after the identity migration: 152 C# tests, 28
+- Local automated tests after the identity migration: 152 C# tests, 29
   release-preflight assertions, 25
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
+
+## Release candidate
+
+- Version: `v0.1.0-alpha.2`
+- Branch: `codex/sessionpaws-alpha2`
+- Status: local preparation in progress
+- Package name: `SessionPaws-0.1.0-alpha.2-win-x64.zip`
 
 ## Implementation and automated verification
 
