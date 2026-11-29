@@ -1,6 +1,6 @@
 # SessionPaws project state
 
-Last verified: 2026-11-29 Asia/Shanghai at remote `main@8454727`. The local
+Last verified: 2026-11-30 Asia/Shanghai at remote `main@2472ad3`. The local
 SessionPaws identity migration and its verification are recorded in
 `work/collab/20261129-2154-sessionpaws-identity-migration-codex.md`, and the
 test-dependency hardening pass is recorded in
@@ -12,7 +12,9 @@ verification is recorded in
 verification is recorded in
 `work/collab/20261129-2236-package-root-verification-codex.md`. The alpha.2
 release-candidate pass is recorded in
-`work/collab/20261129-2257-alpha2-release-candidate-codex.md`.
+`work/collab/20261129-2257-alpha2-release-candidate-codex.md`. Post-release
+documentation is recorded in
+`work/collab/20261130-0030-post-release-alpha2-docs-codex.md`.
 
 This file is the compact recovery point for new tasks.
 
@@ -23,34 +25,33 @@ This file is the compact recovery point for new tasks.
   guidance, and lease automation have dedicated PowerShell regression suites.
 - Manual/environment verification: several GUI, mixed-DPI, performance, live
   rotation, and provider-billing gates remain open.
-- Release: the historical `AgentPet` `v0.1.0-alpha.1` is published. `main`
-  contains the merged governance, checkpoint-recovery, diagnostics-privacy, and
-  CI hardening. The SessionPaws source migration is local to this task and has
-  not been published.
-- Release candidate: `0.1.0-alpha.2` is prepared locally on
-  `codex/sessionpaws-alpha2`; it has not been pushed, tagged, or published.
+- Release: `v0.1.0-alpha.2` is published from `main@2472ad3` as the current
+  SessionPaws pre-release. The historical AgentPet `v0.1.0-alpha.1` remains
+  unchanged.
 
 ## Release
 
-- Version: `v0.1.0-alpha.1`
-- GitHub: https://github.com/longyvyuan9103-lab/AgentPet
-- Release: https://github.com/longyvyuan9103-lab/AgentPet/releases/tag/v0.1.0-alpha.1
-- Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
+- Version: `v0.1.0-alpha.2`
+- GitHub: https://github.com/longyvyuan9103-lab/SessionPaws
+- Release: https://github.com/longyvyuan9103-lab/SessionPaws/releases/tag/v0.1.0-alpha.2
+- Tag target: `2472ad3c8aa23d8faf4b0184db572c1c3df1989d`
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
-  `aab5eff410bed62614594ddf944a8790f98d8c22` (run `46265434314`)
+  `2472ad3c8aa23d8faf4b0184db572c1c3df1989d` (run `46280193167`)
 - Local automated tests after the identity migration: 152 C# tests, 30
   release-preflight assertions, 25
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
+  `48dab4b491e73f2f8f95b6274381e97bb97810caaedb5ccc299849ce92094714`
+
+## Historical Release
+
+- Version: `v0.1.0-alpha.1`
+- Release: https://github.com/longyvyuan9103-lab/SessionPaws/releases/tag/v0.1.0-alpha.1
+- Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
+- Status: historical AgentPet pre-release
+- Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
-
-## Release candidate
-
-- Version: `v0.1.0-alpha.2`
-- Branch: `codex/sessionpaws-alpha2`
-- Status: local preparation in progress
-- Package name: `SessionPaws-0.1.0-alpha.2-win-x64.zip`
 
 ## Implementation and automated verification
 
@@ -162,8 +163,9 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - Settings and context menu use the upstream-inspired deep-sea visual system.
 - 2026-11-29: Rename the public identity to `SessionPaws`, described as a
   local-first status monitor and desktop companion for AI coding agents.
-  Preserve historical tags/Releases and perform the GitHub repository rename
-  only as a separately authorized external operation.
+  Preserve historical tags/Releases.
+- 2026-11-30: Publish the SessionPaws GitHub identity, `v0.1.0-alpha.2`
+  pre-release, and verified Windows x64 package.
 - 2026-11-29: Public project descriptions state that development is
   human-directed and AI-assisted without claiming independent professional
   review or guarantees.
@@ -179,8 +181,6 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - The machine has .NET runtimes but no permanent .NET 8 SDK.
 - The review's identified code-level remediation items are closed. Provider
   billing reconciliation and the documented manual/environment gates remain.
-- The GitHub repository is still `AgentPet`; the SessionPaws source package and
-  local-state migration have not been published.
 - The settings/checkpoint migration is covered by synthetic tests but has not
   been exercised against the user's real `%LOCALAPPDATA%\AgentPet` data.
 - Structural guidance checks cannot detect arbitrary natural-language policy
@@ -189,17 +189,13 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
   before implementation.
 - `docs/privacy-allowlist.md` is provisional and requires user approval before
   adding fields; the current listed fields match the parser implementation.
-- A self-contained SessionPaws ZIP can now be built locally. Publication to
-  GitHub remains pending separate authorization and remote CI.
 
 ## Next priorities
 
-1. Review, commit, and publish the SessionPaws identity migration, then perform
-   the separately authorized GitHub repository rename.
-2. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
-3. Reconcile one real usage day with APINebula/DeepSeek billing.
-4. Complete performance and high-DPI/manual acceptance gates.
-5. Add installer, updater, code signing, and release automation.
+1. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
+2. Reconcile one real usage day with APINebula/DeepSeek billing.
+3. Complete performance and high-DPI/manual acceptance gates.
+4. Add installer, updater, code signing, and release automation.
 
 ## New-task prompt
 
