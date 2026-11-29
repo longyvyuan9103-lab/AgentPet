@@ -121,4 +121,21 @@ public sealed class CodexEventParserTests
         Assert.Equal(AgentMetadata.MaxTokenValue, result.Usage.TotalTokens);
         Assert.True(result.Usage.IsValid);
     }
+
+    [Fact]
+    public void ParseLine_MissingTotalDoesNotAddCacheBreakdownTwice()
+    {
+        var parser = new CodexEventParser();
+
+        var result = parser.ParseLine(
+            """{"type":"token_usage_record","payload":{"usage":{"input_tokens":100,"cached_input_tokens":50,"cache_write_input_tokens":30,"output_tokens":20,"reasoning_output_tokens":5}}}""",
+            DateTimeOffset.Parse("2026-11-24T12:00:00+08:00"));
+
+        Assert.NotNull(result);
+        Assert.Equal(100, result.Usage.InputTokens);
+        Assert.Equal(50, result.Usage.CachedInputTokens);
+        Assert.Equal(30, result.Usage.CacheWriteInputTokens);
+        Assert.Equal(20, result.Usage.OutputTokens);
+        Assert.Equal(120, result.Usage.TotalTokens);
+    }
 }

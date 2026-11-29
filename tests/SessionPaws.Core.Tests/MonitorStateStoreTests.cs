@@ -209,6 +209,134 @@ public sealed class MonitorStateStoreTests
     }
 
     [Fact]
+    public void Load_MigratesLegacyCheckpointWithoutDeletingTheSource()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "monitor-state.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "monitor-state.json");
+        try
+        {
+            new MonitorStateStore(legacyPath).Save(new MonitoringCheckpoint
+            {
+                Generation = 23,
+                FileOffsets = new Dictionary<string, long>
+                {
+                    ["file-hash"] = 4096,
+                },
+            });
+
+            var loaded = new MonitorStateStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(23, loaded.Generation);
+            Assert.Equal(4096, loaded.FileOffsets["file-hash"]);
+            Assert.True(File.Exists(currentPath));
+            Assert.True(File.Exists(legacyPath));
+            Assert.Empty(Directory.EnumerateFiles(
+                directory,
+                "*.migrate.tmp",
+                SearchOption.AllDirectories));
+            Assert.Equal(
+                23,
+                new MonitorStateStore(currentPath, legacyPath).Load().Generation);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_PrefersCurrentCheckpointOverLegacyCheckpoint()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "monitor-state.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "monitor-state.json");
+        try
+        {
+            new MonitorStateStore(legacyPath).Save(
+                new MonitoringCheckpoint { Generation = 11 });
+            new MonitorStateStore(currentPath).Save(
+                new MonitoringCheckpoint { Generation = 29 });
+
+            var loaded = new MonitorStateStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(29, loaded.Generation);
+            Assert.Equal(
+                11,
+                new MonitorStateStore(legacyPath).Load().Generation);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_ArchivesCorruptLegacyCheckpointWithoutCreatingCurrent()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "monitor-state.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "monitor-state.json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(legacyPath)!);
+            File.WriteAllText(legacyPath, "{not-json");
+
+            var loaded = new MonitorStateStore(currentPath, legacyPath).Load();
+
+            Assert.Empty(loaded.FileOffsets);
+            Assert.False(File.Exists(currentPath));
+            Assert.False(File.Exists(legacyPath));
+            Assert.Single(
+                Directory.EnumerateFiles(
+                    Path.GetDirectoryName(legacyPath)!,
+                    "monitor-state.json.corrupt-*"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_WhenMigrationCannotBeWrittenStillReturnsLegacyCheckpoint()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "monitor-state.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "monitor-state.json");
+        try
+        {
+            new MonitorStateStore(legacyPath).Save(
+                new MonitoringCheckpoint { Generation = 31 });
+            Directory.CreateDirectory(currentPath);
+
+            var loaded = new MonitorStateStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(31, loaded.Generation);
+            Assert.Empty(Directory.EnumerateFiles(
+                directory,
+                "*.migrate.tmp",
+                SearchOption.AllDirectories));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void Save_WhenReplacementFails_RemovesTemporaryFile()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");

@@ -63,6 +63,127 @@ public sealed class SessionPawsSettingsStoreTests
     }
 
     [Fact]
+    public void Load_MigratesLegacySettingsWithoutDeletingTheSource()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "settings.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "settings.json");
+        try
+        {
+            new SessionPawsSettingsStore(legacyPath).Save(new SessionPawsSettings(
+                PetSize: 301,
+                Tone: SpeechTone.Playful,
+                Nickname: "旧配置"));
+
+            var loaded = new SessionPawsSettingsStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(301, loaded.PetSize);
+            Assert.Equal(SpeechTone.Playful, loaded.Tone);
+            Assert.Equal("旧配置", loaded.Nickname);
+            Assert.True(File.Exists(currentPath));
+            Assert.True(File.Exists(legacyPath));
+            Assert.Empty(Directory.EnumerateFiles(
+                directory,
+                "*.migrate.tmp",
+                SearchOption.AllDirectories));
+            Assert.Equal(
+                SpeechTone.Playful,
+                new SessionPawsSettingsStore(currentPath, legacyPath).Load().Tone);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_PrefersCurrentSettingsOverLegacySettings()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "settings.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "settings.json");
+        try
+        {
+            new SessionPawsSettingsStore(legacyPath).Save(
+                new SessionPawsSettings(Tone: SpeechTone.Professional));
+            new SessionPawsSettingsStore(currentPath).Save(
+                new SessionPawsSettings(Tone: SpeechTone.Dry));
+
+            var loaded = new SessionPawsSettingsStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(SpeechTone.Dry, loaded.Tone);
+            Assert.Equal(
+                SpeechTone.Professional,
+                new SessionPawsSettingsStore(legacyPath).Load().Tone);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_DoesNotHideACorruptCurrentSettingsFileBehindLegacySettings()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "settings.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "settings.json");
+        try
+        {
+            new SessionPawsSettingsStore(legacyPath).Save(
+                new SessionPawsSettings(Tone: SpeechTone.Playful));
+            Directory.CreateDirectory(Path.GetDirectoryName(currentPath)!);
+            File.WriteAllText(currentPath, "{not-json");
+
+            var loaded = new SessionPawsSettingsStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(SpeechTone.Gentle, loaded.Tone);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_WhenMigrationCannotBeWrittenStillReturnsLegacySettings()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");
+        var currentPath = Path.Combine(directory, "SessionPaws", "settings.json");
+        var legacyPath = Path.Combine(directory, "AgentPet", "settings.json");
+        try
+        {
+            new SessionPawsSettingsStore(legacyPath).Save(
+                new SessionPawsSettings(Tone: SpeechTone.Playful));
+            Directory.CreateDirectory(currentPath);
+
+            var loaded = new SessionPawsSettingsStore(currentPath, legacyPath).Load();
+
+            Assert.Equal(SpeechTone.Playful, loaded.Tone);
+            Assert.Empty(Directory.EnumerateFiles(
+                directory,
+                "*.migrate.tmp",
+                SearchOption.AllDirectories));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void Save_WhenReplacementFails_RemovesTemporaryFile()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"sessionpaws-{Guid.NewGuid():N}");

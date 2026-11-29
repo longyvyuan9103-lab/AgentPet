@@ -14,20 +14,38 @@ public sealed class SessionPawsSettingsStore
     };
 
     private readonly string _path;
+    private readonly string? _legacyPath;
 
-    public SessionPawsSettingsStore(string? path = null)
+    public SessionPawsSettingsStore(
+        string? path = null,
+        string? legacyPath = null)
     {
-        _path = path ??
-                Environment.GetEnvironmentVariable("SESSIONPAWS_SETTINGS_PATH") ??
-                Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "SessionPaws",
-                    "settings.json");
+        var pathOverride =
+            path ??
+            Environment.GetEnvironmentVariable("SESSIONPAWS_SETTINGS_PATH") ??
+            Environment.GetEnvironmentVariable("AGENTPET_SETTINGS_PATH");
+        _path = pathOverride ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SessionPaws",
+            "settings.json");
+        _legacyPath = legacyPath ??
+            (pathOverride is null
+                ? Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.LocalApplicationData),
+                    "AgentPet",
+                    "settings.json")
+                : null);
     }
 
     public SessionPawsSettings Load()
     {
-        if (!File.Exists(_path))
+        var loadPath = File.Exists(_path)
+            ? _path
+            : _legacyPath is not null && File.Exists(_legacyPath)
+                ? _legacyPath
+                : null;
+        if (loadPath is null)
         {
             return new SessionPawsSettings();
         }
@@ -35,9 +53,15 @@ public sealed class SessionPawsSettingsStore
         try
         {
             var settings = JsonSerializer.Deserialize<SessionPawsSettings>(
-                File.ReadAllText(_path),
+                File.ReadAllText(loadPath),
                 JsonOptions);
-            return (settings ?? new SessionPawsSettings()).Normalize();
+            var normalized = (settings ?? new SessionPawsSettings()).Normalize();
+            if (!string.Equals(loadPath, _path, StringComparison.OrdinalIgnoreCase))
+            {
+                TryMigrateFromLegacy(normalized);
+            }
+
+            return normalized;
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -46,6 +70,42 @@ public sealed class SessionPawsSettingsStore
                 JsonException)
         {
             return new SessionPawsSettings();
+        }
+    }
+
+    private void TryMigrateFromLegacy(SessionPawsSettings settings)
+    {
+        if (File.Exists(_path))
+        {
+            return;
+        }
+
+        var temporaryPath =
+            $"{_path}.{Environment.ProcessId}.{Guid.NewGuid():N}.migrate.tmp";
+        try
+        {
+            var directory = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(
+                temporaryPath,
+                JsonSerializer.Serialize(settings, JsonOptions));
+            File.Move(temporaryPath, _path, overwrite: false);
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException)
+        {
+            // The legacy value remains usable for this process. A later save or
+            // startup retries without replacing a concurrently created file.
+        }
+        finally
+        {
+            TryDeleteTemporaryFile(temporaryPath);
         }
     }
 

@@ -26,13 +26,11 @@ public static class CostEstimator
             return null;
         }
 
-        var uncachedInput = agent == AgentKind.Codex
-            ? Math.Max(0, usage.InputTokens - usage.CachedInputTokens)
-            : usage.InputTokens;
+        var input = ClassifyInput(agent, usage);
         return (
-            (uncachedInput * price.InputPerMillion) +
-            (usage.CachedInputTokens * price.CachedInputPerMillion) +
-            (usage.CacheWriteInputTokens * price.CacheWritePerMillion) +
+            (input.Uncached * price.InputPerMillion) +
+            (input.Cached * price.CachedInputPerMillion) +
+            (input.CacheWrite * price.CacheWritePerMillion) +
             (usage.OutputTokens * price.OutputPerMillion)) / Million;
     }
 
@@ -86,4 +84,34 @@ public static class CostEstimator
 
         return null;
     }
+
+    private static InputClassification ClassifyInput(
+        AgentKind agent,
+        TokenUsage usage)
+    {
+        if (agent != AgentKind.Codex)
+        {
+            return new InputClassification(
+                Math.Max(0, usage.InputTokens),
+                Math.Max(0, usage.CachedInputTokens),
+                Math.Max(0, usage.CacheWriteInputTokens));
+        }
+
+        var totalInput = Math.Max(0, usage.InputTokens);
+        var cached = Math.Min(
+            totalInput,
+            Math.Max(0, usage.CachedInputTokens));
+        var cacheWrite = Math.Min(
+            totalInput - cached,
+            Math.Max(0, usage.CacheWriteInputTokens));
+        return new InputClassification(
+            totalInput - cached - cacheWrite,
+            cached,
+            cacheWrite);
+    }
+
+    private readonly record struct InputClassification(
+        long Uncached,
+        long Cached,
+        long CacheWrite);
 }

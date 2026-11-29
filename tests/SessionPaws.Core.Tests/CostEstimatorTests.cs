@@ -43,6 +43,44 @@ public sealed class CostEstimatorTests
     }
 
     [Fact]
+    public void Estimate_CodexCacheWriteIsASubsetOfInput()
+    {
+        var usage = new TokenUsage(
+            InputTokens: 1_000_000,
+            CachedInputTokens: 200_000,
+            CacheWriteInputTokens: 100_000,
+            OutputTokens: 100_000,
+            ReasoningOutputTokens: 20_000,
+            TotalTokens: 1_100_000);
+
+        var cost = CostEstimator.Estimate(
+            AgentKind.Codex,
+            "claude-sonnet",
+            usage);
+
+        Assert.Equal(4.035m, cost);
+    }
+
+    [Fact]
+    public void Estimate_CodexCacheDetailsThatExceedInputAreClamped()
+    {
+        var usage = new TokenUsage(
+            InputTokens: 100,
+            CachedInputTokens: 80,
+            CacheWriteInputTokens: 50,
+            OutputTokens: 0,
+            ReasoningOutputTokens: 0,
+            TotalTokens: 100);
+
+        var cost = CostEstimator.Estimate(
+            AgentKind.Codex,
+            "claude-sonnet",
+            usage);
+
+        Assert.Equal(0.000099m, cost);
+    }
+
+    [Fact]
     public void Estimate_UnknownModelReturnsNull()
     {
         Assert.Null(CostEstimator.Estimate(

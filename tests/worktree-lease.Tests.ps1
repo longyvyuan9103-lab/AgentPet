@@ -154,12 +154,22 @@ try {
         "-AllowedPath", "src/amended.txt",
         "-AmendReason", "approved scope expansion")
     Assert-True ($result.ExitCode -eq 0) "lease amendment succeeds with a reason"
+    $result = Invoke-Lease -Fixture $fixture -Arguments @(
+        "-Action", "Amend",
+        "-TaskId", "amend-task",
+        "-Owner", "Codex",
+        "-AllowedPath", "src/second-amended.txt",
+        "-AmendReason", "second approved scope expansion")
+    Assert-True ($result.ExitCode -eq 0) "a second lease amendment succeeds with a reason" `
+        ($result.Output -join "`n")
     Set-Content -LiteralPath (Join-Path $fixture "src\amended.txt") -Value "amended"
+    Set-Content -LiteralPath (Join-Path $fixture "src\second-amended.txt") `
+        -Value "second amended"
     $result = Invoke-Lease -Fixture $fixture -Arguments @(
         "-Action", "Release",
         "-TaskId", "amend-task",
         "-Owner", "Codex")
-    Assert-True ($result.ExitCode -eq 0) "amended path is accepted at release"
+    Assert-True ($result.ExitCode -eq 0) "paths from both amendments are accepted at release"
 
     $fixture = New-Fixture
     $result = Invoke-Lease -Fixture $fixture -Arguments @(

@@ -29,7 +29,10 @@ public sealed class CommunitySkinImageLoader
         out ImageSource? image)
     {
         image = null;
-        decodePixelWidth = Math.Max(1, decodePixelWidth);
+        decodePixelWidth = Math.Clamp(
+            decodePixelWidth,
+            1,
+            ImageSkinManifestLoader.MaxImageDimension);
         var folder = skinId switch
         {
             "deepseek" => "deepseek-whale",
@@ -96,6 +99,12 @@ public sealed class CommunitySkinImageLoader
         if (_images.TryGetValue(cacheKey, out image))
         {
             return true;
+        }
+
+        if (!ImageSkinManifestLoader.TryValidatePng(path, out _))
+        {
+            _failedImages.Add(path);
+            return false;
         }
 
         try

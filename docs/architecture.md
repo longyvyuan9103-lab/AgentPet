@@ -67,6 +67,14 @@ Future agent hooks -----/
 - The checkpoint contains offsets, processed response/message IDs, and at most
   60 days of aggregated usage.
 - Checkpoints are written as one atomically replaced JSON document.
+- Settings and monitor checkpoints default to `%LOCALAPPDATA%\SessionPaws`.
+  When the new file is absent, the application reads the historical
+  `%LOCALAPPDATA%\AgentPet` file and attempts a non-overwriting atomic copy.
+- The legacy file is retained. An existing current-state file always wins, and
+  a corrupt current-state file is not silently hidden behind legacy data.
+- A failed migration copy leaves the validated legacy state available in
+  memory; a later save or startup retries without replacing a concurrently
+  created current-state file.
 - Parser context and active session summaries are persisted alongside offsets.
 - The file-head warm-up remains a compatibility fallback when no parser context
   exists.
@@ -119,9 +127,19 @@ Future agent hooks -----/
   and output counts. The estimator never bills cache-hit Tokens at the full
   input rate, and its built-in rates are reference estimates until
   provider-specific gateway pricing is supplied.
+- Codex cache-read and cache-write counts are subsets of its input total. Both
+  are removed from uncached input, their category rates are applied once, and
+  inconsistent details are clamped so they cannot exceed reported input.
+  Reasoning output is a subset of output and is not charged a second time.
 - A lightweight window-title probe treats a visible `Claude` desktop window as
   an external presence state. This changes the displayed agent/skin but does not
   claim access to Claude Desktop usage or billing.
+- Image-skin manifests are limited to 64 KiB, 32 image entries, and 256
+  characters per image path. PNG files are limited to 8 MiB, 2048 pixels per
+  dimension, and 4,194,304 pixels. Reparse-point images are rejected.
+- PNG signature, IHDR dimensions, file size, and reparse attributes are checked
+  again before a new decode, and decode width is clamped to the dimension bound.
+  This prevents a manifest-validated file from bypassing limits after replacement.
 - Log reading receives the monitor stop token and checks cancellation between
   buffer reads, bounding shutdown work during large-file scans.
 - Watcher-driven deletion and periodic reconciliation share one cursor-removal

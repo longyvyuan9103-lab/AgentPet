@@ -32,6 +32,49 @@ public sealed class CommunitySkinImageLoaderTests
     }
 
     [Fact]
+    public void Resolve_RevalidatesReplacedImageBeforeDecode()
+    {
+        var root = CreateSkinSet(corruptDefaultImage: false);
+        try
+        {
+            var loader = new CommunitySkinImageLoader(root);
+            Assert.True(loader.TryResolve(
+                "deepseek",
+                ActivityKind.Working,
+                320,
+                out _));
+
+            var errorImagePath = Path.Combine(
+                root,
+                "deepseek-whale",
+                "error.png");
+            var bytes = File.ReadAllBytes(errorImagePath);
+            var oversizedWidth = new byte[]
+            {
+                0,
+                0,
+                8,
+                1,
+            };
+            oversizedWidth.CopyTo(bytes, 16);
+            File.WriteAllBytes(errorImagePath, bytes);
+
+            var resolved = loader.TryResolve(
+                "deepseek",
+                ActivityKind.Error,
+                320,
+                out var image);
+
+            Assert.False(resolved);
+            Assert.Null(image);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Resolve_UsesDeclarativeManifestAndActivityImage()
     {
         var root = CreateSkinSet(corruptDefaultImage: false);

@@ -16,71 +16,97 @@ public sealed class MonitorStateStore
     };
 
     private readonly string _path;
+    private readonly string? _legacyPath;
     private bool _overwriteBlocked;
 
-    public MonitorStateStore(string? path = null)
+    public MonitorStateStore(
+        string? path = null,
+        string? legacyPath = null)
     {
         _path = path ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SessionPaws",
             "monitor-state.json");
+        _legacyPath = legacyPath ??
+            (path is null
+                ? Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.LocalApplicationData),
+                    "AgentPet",
+                    "monitor-state.json")
+                : null);
     }
 
     public MonitoringCheckpoint Load()
     {
-        if (!File.Exists(_path))
+        var loadPath = File.Exists(_path)
+            ? _path
+            : _legacyPath is not null && File.Exists(_legacyPath)
+                ? _legacyPath
+                : null;
+        if (loadPath is null)
         {
             return new MonitoringCheckpoint();
         }
 
         try
         {
-            var json = File.ReadAllText(_path);
+            var json = File.ReadAllText(loadPath);
             var checkpoint = JsonSerializer.Deserialize<MonitoringCheckpoint>(json, JsonOptions);
             if (checkpoint is null)
             {
-                RecoverFromInvalidCheckpoint("empty");
+                RecoverFromInvalidCheckpoint(loadPath, "empty");
                 return new MonitoringCheckpoint();
             }
 
             if (checkpoint.Version != 1)
             {
-                RecoverFromInvalidCheckpoint($"unsupported-v{checkpoint.Version}");
+                RecoverFromInvalidCheckpoint(
+                    loadPath,
+                    $"unsupported-v{checkpoint.Version}");
                 return new MonitoringCheckpoint();
             }
 
             var normalized = NormalizeCheckpoint(checkpoint);
             if (normalized is null)
             {
-                RecoverFromInvalidCheckpoint("invalid");
+                RecoverFromInvalidCheckpoint(loadPath, "invalid");
                 return new MonitoringCheckpoint();
+            }
+
+            if (!string.Equals(loadPath, _path, StringComparison.OrdinalIgnoreCase))
+            {
+                TryMigrateFromLegacy(normalized);
             }
 
             return normalized;
         }
         catch (JsonException)
         {
-            RecoverFromInvalidCheckpoint("json");
+            RecoverFromInvalidCheckpoint(loadPath, "json");
             return new MonitoringCheckpoint();
         }
         catch (NotSupportedException)
         {
-            RecoverFromInvalidCheckpoint("unsupported");
+            RecoverFromInvalidCheckpoint(loadPath, "unsupported");
             return new MonitoringCheckpoint();
         }
         catch (IOException)
         {
-            _overwriteBlocked = true;
+            _overwriteBlocked =
+                string.Equals(loadPath, _path, StringComparison.OrdinalIgnoreCase);
             return new MonitoringCheckpoint();
         }
         catch (UnauthorizedAccessException)
         {
-            _overwriteBlocked = true;
+            _overwriteBlocked =
+                string.Equals(loadPath, _path, StringComparison.OrdinalIgnoreCase);
             return new MonitoringCheckpoint();
         }
         catch (SecurityException)
         {
-            _overwriteBlocked = true;
+            _overwriteBlocked =
+                string.Equals(loadPath, _path, StringComparison.OrdinalIgnoreCase);
             return new MonitoringCheckpoint();
         }
     }
@@ -94,29 +120,13 @@ public sealed class MonitorStateStore
                 "Existing checkpoint could not be archived; refusing to overwrite it.");
         }
 
-        var directory = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrWhiteSpace(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
         var temporaryPath = $"{_path}.{Environment.ProcessId}.tmp";
         try
         {
-            var json = JsonSerializer.Serialize(checkpoint, JsonOptions);
-            using (var stream = new FileStream(
-                       temporaryPath,
-                       FileMode.Create,
-                       FileAccess.Write,
-                       FileShare.None))
-            using (var writer = new StreamWriter(stream))
-            {
-                writer.Write(json);
-                writer.Flush();
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporaryPath, _path, overwrite: true);
+            WriteCheckpointAtomically(
+                checkpoint,
+                temporaryPath,
+                overwrite: true);
         }
         finally
         {
@@ -124,18 +134,25 @@ public sealed class MonitorStateStore
         }
     }
 
-    private void RecoverFromInvalidCheckpoint(string reason)
+    private void RecoverFromInvalidCheckpoint(string path, string reason)
     {
-        _overwriteBlocked = !TryArchiveInvalidFile(reason);
+        var archived = TryArchiveInvalidFile(path, reason);
+        if (string.Equals(path, _path, StringComparison.OrdinalIgnoreCase))
+        {
+            _overwriteBlocked = !archived;
+        }
     }
 
-    private bool TryArchiveInvalidFile(string reason)
+    private static bool TryArchiveInvalidFile(string path, string reason)
     {
         try
         {
+            var archivePath =
+                $"{path}.corrupt-{reason}-" +
+                $"{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
             File.Move(
-                _path,
-                $"{_path}.corrupt-{reason}-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}",
+                path,
+                archivePath,
                 overwrite: false);
             return true;
         }
@@ -154,6 +171,63 @@ public sealed class MonitorStateStore
         }
 
         return false;
+    }
+
+    private void TryMigrateFromLegacy(MonitoringCheckpoint checkpoint)
+    {
+        if (File.Exists(_path))
+        {
+            return;
+        }
+
+        var temporaryPath =
+            $"{_path}.{Environment.ProcessId}.{Guid.NewGuid():N}.migrate.tmp";
+        try
+        {
+            WriteCheckpointAtomically(
+                checkpoint,
+                temporaryPath,
+                overwrite: false);
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException)
+        {
+            // The migrated in-memory state remains usable, and later saves
+            // retry without replacing a concurrently created checkpoint.
+        }
+        finally
+        {
+            TryDeleteTemporaryFile(temporaryPath);
+        }
+    }
+
+    private void WriteCheckpointAtomically(
+        MonitoringCheckpoint checkpoint,
+        string temporaryPath,
+        bool overwrite)
+    {
+        var directory = Path.GetDirectoryName(_path);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var json = JsonSerializer.Serialize(checkpoint, JsonOptions);
+        using (var stream = new FileStream(
+                   temporaryPath,
+                   FileMode.Create,
+                   FileAccess.Write,
+                   FileShare.None))
+        using (var writer = new StreamWriter(stream))
+        {
+            writer.Write(json);
+            writer.Flush();
+            stream.Flush(flushToDisk: true);
+        }
+
+        File.Move(temporaryPath, _path, overwrite);
     }
 
     private static MonitoringCheckpoint? NormalizeCheckpoint(

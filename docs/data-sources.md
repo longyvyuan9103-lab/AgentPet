@@ -98,11 +98,14 @@ The bubble computes two cache-aware estimates:
 - today's total cost from all per-model daily usage;
 - the latest model response cost from the selected session's last usage.
 
-Codex treats `cached_input_tokens` as a subset of total input and bills only the
-remainder at the input rate. Claude input excludes cache reads/writes, so those
-categories are billed separately. Built-in rates are public reference defaults;
-they are labelled with `≈` and are not claims about APINebula billing. Gateway
-specific prices must be supplied before costs are treated as authoritative.
+Codex treats `cached_input_tokens` and `cache_write_input_tokens` as subsets of
+total input, matching the Responses API `input_tokens_details` schema. Each
+subset is removed from uncached input before its category price is applied, and
+overlapping or oversized cache details are clamped to the reported input total.
+Claude input excludes cache reads/writes, so those categories are billed
+separately. Built-in rates are public reference defaults; they are labelled with
+`≈` and are not claims about APINebula billing. Gateway-specific prices must be
+supplied before costs are treated as authoritative.
 
 `scripts/verify-codex-all-days.ps1` performs the same cumulative-delta check in
 one pass over the complete local corpus. A final 2026-11-28 run covered 27 dates

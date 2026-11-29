@@ -176,7 +176,7 @@ public sealed class CodexEventParser
         var total = usageElement.GetInt64OrDefault("total_tokens");
         if (total == 0)
         {
-            total = TokenUsage.ComputeTotal(input, cacheWrite, output);
+            total = TokenUsage.ComputeTotal(input, output);
         }
         var usage = new TokenUsage(
             input,

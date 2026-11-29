@@ -8,12 +8,14 @@ click-to-open-bubble presentation of the MIT-licensed DeepSeek Whale Pet.
 
 ## Identity and development disclosure
 
-`SessionPaws` remains the current repository, executable, and alpha-release name.
-On 2026-11-29, the project approved `SessionPaws` as its future public identity:
-a local-first status monitor and desktop companion for AI coding agents. The
-rename will be performed as a coordinated migration after the current security
-baseline is complete. Existing tags and Releases will remain historical
-references and will not be moved.
+`SessionPaws` is the current source, executable, package, and local-state
+identity. The GitHub repository, existing tags, and the published
+`v0.1.0-alpha.1` Release still use `AgentPet` until the repository rename is
+performed as a coordinated external operation.
+
+On 2026-11-29, the project approved `SessionPaws` as its public identity: a
+local-first status monitor and desktop companion for AI coding agents. Existing
+tags and Releases remain historical references and are not moved.
 
 This is a human-directed, AI-assisted project. Its code, tests, documentation,
 and review materials are developed with substantial help from large language
@@ -177,9 +179,15 @@ manual verification, is recorded from
 ## Development preview
 
 The first public build is an alpha. Download the ZIP from GitHub Releases,
-extract it to a local folder, and run `启动 SessionPaws.cmd` or
-`SessionPaws.App.exe`. The app stores only its local settings under
-`%LOCALAPPDATA%\SessionPaws`.
+extract it to a local folder, and run the launcher included in that release.
+The published `v0.1.0-alpha.1` archive still uses the historical `AgentPet`
+file names; packages produced from this source use `SessionPaws` names.
+
+The app stores local settings and checkpoints under
+`%LOCALAPPDATA%\SessionPaws`. A first SessionPaws startup copies an existing
+`%LOCALAPPDATA%\AgentPet` settings or checkpoint file when the corresponding
+SessionPaws file does not yet exist. The legacy file is retained, and an
+existing or corrupt SessionPaws file always takes precedence.
 
 The default session locations are:
 
@@ -239,6 +247,9 @@ Preferences are stored locally at:
 ```text
 %LOCALAPPDATA%\SessionPaws\settings.json
 ```
+
+The previous `%LOCALAPPDATA%\AgentPet\settings.json` is read as a fallback when
+the new file does not exist.
 
 ## Project principles
 

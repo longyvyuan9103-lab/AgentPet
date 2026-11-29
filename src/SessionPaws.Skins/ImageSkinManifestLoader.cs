@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Security;
 
@@ -5,6 +6,16 @@ namespace SessionPaws.Skins;
 
 public static class ImageSkinManifestLoader
 {
+    public const int MaxManifestBytes = 64 * 1024;
+    public const int MaxImageEntries = 32;
+    public const int MaxImagePathLength = 256;
+    public const long MaxImageBytes = 8 * 1024 * 1024;
+    public const int MaxImageDimension = 2048;
+    public const long MaxImagePixels = 2048L * 2048L;
+
+    private static readonly byte[] PngSignature =
+        [137, 80, 78, 71, 13, 10, 26, 10];
+
     private static readonly string[] RequiredStates =
     [
         "default",
@@ -52,10 +63,21 @@ public static class ImageSkinManifestLoader
             return false;
         }
 
+        if (!TryReadBoundedText(
+                manifestPath,
+                MaxManifestBytes,
+                out var manifestJson,
+                out var manifestError))
+        {
+            issues.Add($"skin.json {manifestError}");
+            errors = issues;
+            return false;
+        }
+
         try
         {
             var source = JsonSerializer.Deserialize<ImageSkinManifest>(
-                File.ReadAllText(manifestPath),
+                manifestJson,
                 new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
@@ -73,12 +95,26 @@ public static class ImageSkinManifestLoader
                     return false;
                 }
 
+                if (source.Images.Count > MaxImageEntries)
+                {
+                    issues.Add(
+                        $"images must contain no more than {MaxImageEntries} entries.");
+                    errors = issues;
+                    return false;
+                }
+
                 var images = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var state in RequiredStates)
                 {
                     if (!source.Images.TryGetValue(state, out var relativePath))
                     {
                         issues.Add($"Required image state '{state}' is missing.");
+                        continue;
+                    }
+
+                    if (!IsValidImageKey(state))
+                    {
+                        issues.Add($"Image state '{state}' is invalid.");
                         continue;
                     }
 
@@ -98,6 +134,12 @@ public static class ImageSkinManifestLoader
                         continue;
                     }
 
+                    if (!IsValidImageKey(pair.Key))
+                    {
+                        issues.Add($"Image state '{pair.Key}' is invalid.");
+                        continue;
+                    }
+
                     if (!TryValidateImagePath(root, pair.Value, out var error))
                     {
                         issues.Add($"Image '{pair.Key}': {error}");
@@ -107,12 +149,13 @@ public static class ImageSkinManifestLoader
                     images[pair.Key] = pair.Value;
                 }
 
-                if (string.IsNullOrWhiteSpace(source.Id) ||
-                    string.IsNullOrWhiteSpace(source.DisplayName) ||
-                    string.IsNullOrWhiteSpace(source.License) ||
-                    string.IsNullOrWhiteSpace(source.Source))
+                if (!IsBoundedLabel(source.Id, 64) ||
+                    !IsBoundedLabel(source.DisplayName, 128) ||
+                    !IsBoundedLabel(source.License, 128) ||
+                    !IsBoundedLabel(source.Source, 512))
                 {
-                    issues.Add("id, displayName, license, and source are required.");
+                    issues.Add(
+                        "id, displayName, license, and source are required and bounded.");
                 }
 
                 if (issues.Count == 0)
@@ -136,9 +179,78 @@ public static class ImageSkinManifestLoader
         return manifest is not null && issues.Count == 0;
     }
 
+    public static bool TryValidatePng(string path, out string error)
+    {
+        error = string.Empty;
+        if (!TryValidateRegularFile(
+                path,
+                MaxImageBytes,
+                out _,
+                out error))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var header = new byte[24];
+            var totalRead = 0;
+            while (totalRead < header.Length)
+            {
+                var read = stream.Read(header, totalRead, header.Length - totalRead);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+            }
+
+            if (totalRead != header.Length ||
+                !header.AsSpan(0, 8).SequenceEqual(PngSignature) ||
+                ReadBigEndianInt32(header, 8) != 13 ||
+                !header.AsSpan(12, 4).SequenceEqual("IHDR"u8))
+            {
+                error = "does not contain a valid PNG header.";
+                return false;
+            }
+
+            var width = ReadBigEndianInt32(header, 16);
+            var height = ReadBigEndianInt32(header, 20);
+            if (width <= 0 ||
+                height <= 0 ||
+                width > MaxImageDimension ||
+                height > MaxImageDimension ||
+                (long)width * height > MaxImagePixels)
+            {
+                error =
+                    $"dimensions must be between 1 and {MaxImageDimension} pixels " +
+                    $"and contain no more than {MaxImagePixels} pixels.";
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                ArgumentException or
+                NotSupportedException)
+        {
+            error = "could not be read.";
+            return false;
+        }
+    }
+
     private static bool TryValidateImagePath(
         string root,
-        string relativePath,
+        string? relativePath,
         out string error)
     {
         error = string.Empty;
@@ -149,9 +261,28 @@ public static class ImageSkinManifestLoader
             return false;
         }
 
+        if (relativePath.Length > MaxImagePathLength)
+        {
+            error = $"path must contain no more than {MaxImagePathLength} characters.";
+            return false;
+        }
+
         var normalizedRoot = Path.TrimEndingDirectorySeparator(root) +
                              Path.DirectorySeparatorChar;
-        var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                NotSupportedException or
+                PathTooLongException)
+        {
+            error = "path is invalid.";
+            return false;
+        }
+
         if (!fullPath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
         {
             error = "path escapes the skin directory.";
@@ -164,12 +295,131 @@ public static class ImageSkinManifestLoader
             return false;
         }
 
-        if (!File.Exists(fullPath))
+        return TryValidatePng(fullPath, out error);
+    }
+
+    private static bool TryValidateRegularFile(
+        string path,
+        long maxBytes,
+        out long length,
+        out string error)
+    {
+        length = 0;
+        error = string.Empty;
+        try
         {
-            error = "file does not exist.";
+            if (!File.Exists(path))
+            {
+                error = "does not exist.";
+                return false;
+            }
+
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                error = "must not be a symbolic link or reparse point.";
+                return false;
+            }
+
+            length = new FileInfo(path).Length;
+            if (length <= 0 || length > maxBytes)
+            {
+                error = $"must contain 1 to {maxBytes} bytes.";
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                ArgumentException or
+                NotSupportedException)
+        {
+            error = "could not be inspected.";
+            return false;
+        }
+    }
+
+    private static bool TryReadBoundedText(
+        string path,
+        int maxBytes,
+        out string text,
+        out string error)
+    {
+        text = string.Empty;
+        if (!TryValidateRegularFile(
+                path,
+                maxBytes,
+                out _,
+                out error))
+        {
             return false;
         }
 
-        return true;
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var buffer = new byte[maxBytes + 1];
+            var totalRead = 0;
+            while (totalRead < buffer.Length)
+            {
+                var read = stream.Read(buffer, totalRead, buffer.Length - totalRead);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+            }
+
+            if (totalRead > maxBytes)
+            {
+                error = $"must contain no more than {maxBytes} bytes.";
+                return false;
+            }
+
+            text = new UTF8Encoding(
+                encoderShouldEmitUTF8Identifier: false,
+                throwOnInvalidBytes: true).GetString(buffer, 0, totalRead);
+            if (text.Length > 0 && text[0] == '\uFEFF')
+            {
+                text = text[1..];
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                SecurityException or
+                DecoderFallbackException)
+        {
+            error = "could not be read as UTF-8.";
+            return false;
+        }
     }
+
+    private static bool IsValidImageKey(string key) =>
+        key.Length is > 0 and <= 32 &&
+        key.All(static character =>
+            char.IsAsciiLetterOrDigit(character) || character == '-');
+
+    private static bool IsBoundedLabel(string? value, int maxLength) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= maxLength &&
+        !value.Any(static character =>
+            char.IsControl(character) ||
+            character is '\u2028' or '\u2029');
+
+    private static int ReadBigEndianInt32(byte[] buffer, int offset) =>
+        (buffer[offset] << 24) |
+        (buffer[offset + 1] << 16) |
+        (buffer[offset + 2] << 8) |
+        buffer[offset + 3];
 }

@@ -62,3 +62,8 @@ still apply around the chosen line.
 
 Settings are saved atomically to `%LOCALAPPDATA%\SessionPaws\settings.json`.
 Unknown or invalid values are normalized to safe defaults.
+
+When that file does not exist, SessionPaws reads the historical
+`%LOCALAPPDATA%\AgentPet\settings.json` and attempts to copy the normalized
+settings to the new location. The old file is retained; a current SessionPaws
+settings file always takes precedence.

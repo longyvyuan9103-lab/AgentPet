@@ -469,12 +469,12 @@ try {
 
             $additionalPaths = @(Normalize-AllowedPaths -Paths $AllowedPath)
             Assert-SafeAllowedPaths -Paths $additionalPaths
-            $updatedPaths = @(@($lease.allowedPaths) + $additionalPaths | Sort-Object -Unique)
-            $amendments = if ($lease.PSObject.Properties.Name -contains "amendments") {
-                @($lease.amendments)
-            }
-            else {
-                @()
+            $updatedPaths = @($lease.allowedPaths)
+            $updatedPaths += @($additionalPaths)
+            $updatedPaths = @($updatedPaths | Sort-Object -Unique)
+            $amendments = @()
+            if ($lease.PSObject.Properties.Name -contains "amendments") {
+                $amendments = @($lease.amendments)
             }
             $amendments += [pscustomobject]@{
                 amendedAtUtc = [DateTimeOffset]::UtcNow.ToString("O")

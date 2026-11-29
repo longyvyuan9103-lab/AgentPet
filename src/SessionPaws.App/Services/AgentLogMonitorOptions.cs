@@ -27,6 +27,8 @@ public sealed record AgentLogMonitorOptions(
                     ? Path.Combine(userProfile, ".claude")
                     : claudeConfigHome,
                 "projects"),
-            StatePath: Environment.GetEnvironmentVariable("SESSIONPAWS_STATE_PATH"));
+            StatePath:
+                Environment.GetEnvironmentVariable("SESSIONPAWS_STATE_PATH") ??
+                Environment.GetEnvironmentVariable("AGENTPET_STATE_PATH"));
     }
 }
