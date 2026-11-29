@@ -19,6 +19,7 @@ public sealed class AgentLogMonitor : IDisposable
     private readonly TimeSpan _softIdleTimeout;
     private readonly object _sync = new();
     private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private readonly CancellationTokenSource _stopCancellation = new();
     private readonly Dictionary<string, FileCursor> _cursors = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _dirtyPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _removedFileKeys = new(StringComparer.Ordinal);
@@ -36,6 +37,7 @@ public sealed class AgentLogMonitor : IDisposable
     private long _checkpointGeneration;
     private long _lastPersistedCheckpointGeneration;
     private long _checkpointWriteCount;
+    private long _checkpointSaveFailureCount;
     private long _snapshotSequence;
     private int _processingScheduled;
     private bool _started;
@@ -151,6 +153,9 @@ public sealed class AgentLogMonitor : IDisposable
     public long CheckpointWriteCount =>
         Interlocked.Read(ref _checkpointWriteCount);
 
+    public long CheckpointSaveFailureCount =>
+        Interlocked.Read(ref _checkpointSaveFailureCount);
+
     public void Stop()
     {
         if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
@@ -158,6 +163,7 @@ public sealed class AgentLogMonitor : IDisposable
             return;
         }
 
+        _stopCancellation.Cancel();
         _refreshTimer.Change(Timeout.Infinite, Timeout.Infinite);
         _debounceTimer.Change(Timeout.Infinite, Timeout.Infinite);
         FileSystemWatcher[] watchers;
@@ -187,6 +193,7 @@ public sealed class AgentLogMonitor : IDisposable
         Stop();
         _refreshTimer.Dispose();
         _debounceTimer.Dispose();
+        _stopCancellation.Dispose();
         // In-flight callbacks may still hold this gate briefly. The semaphore
         // has no unmanaged handle of its own and will be reclaimed with the
         // monitor, so disposing it here would create a shutdown race.
@@ -420,7 +427,7 @@ public sealed class AgentLogMonitor : IDisposable
                 }
                 else
                 {
-                    changed |= _cursors.Remove(path);
+                    changed |= RemoveCursor(path);
                 }
             }
         }
@@ -521,7 +528,8 @@ public sealed class AgentLogMonitor : IDisposable
                         lineOffset,
                         fallbackTimestamp,
                         fingerprint),
-                maxLineBytes: MaxJsonLineBytes);
+                maxLineBytes: MaxJsonLineBytes,
+                cancellationToken: _stopCancellation.Token);
             cursor.Offset = result.NextOffset;
             cursor.Fingerprint = fingerprint ?? cursor.Fingerprint;
             cursor.LastObservedLength = info.Length;
@@ -538,6 +546,10 @@ public sealed class AgentLogMonitor : IDisposable
             cursor.RetryCount = Math.Min(cursor.RetryCount + 1, 10);
             var delaySeconds = Math.Min(30, 1 << Math.Min(cursor.RetryCount, 5));
             cursor.NextRetryAt = DateTimeOffset.UtcNow.AddSeconds(delaySeconds);
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
             return false;
         }
     }
@@ -635,7 +647,7 @@ public sealed class AgentLogMonitor : IDisposable
             }
             else
             {
-                WarmUpParser(path, cursor);
+                WarmUpParser(path, cursor, _stopCancellation.Token);
             }
         }
 
@@ -654,7 +666,10 @@ public sealed class AgentLogMonitor : IDisposable
         return cursor;
     }
 
-    private static void WarmUpParser(string path, FileCursor cursor)
+    private static void WarmUpParser(
+        string path,
+        FileCursor cursor,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -672,6 +687,7 @@ public sealed class AgentLogMonitor : IDisposable
                  lineNumber < 100 && stream.Position < 64 * 1024;
                  lineNumber++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var line = reader.ReadLine();
                 if (line is null)
                 {
@@ -688,6 +704,10 @@ public sealed class AgentLogMonitor : IDisposable
                     // Warm-up is best effort; normal updates still validate.
                 }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutdown stops best-effort parser warm-up.
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -821,6 +841,7 @@ public sealed class AgentLogMonitor : IDisposable
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            Interlocked.Increment(ref _checkpointSaveFailureCount);
             // Accounting continues in memory; the next save can recover.
             lock (_sync)
             {
@@ -874,11 +895,21 @@ public sealed class AgentLogMonitor : IDisposable
                 .ToArray();
             foreach (var path in missing)
             {
-                _cursors.Remove(path);
-                _removedFileKeys.Add(GetFileKey(path));
-                _checkpointDirty = true;
+                _ = RemoveCursor(path);
             }
         }
+    }
+
+    private bool RemoveCursor(string path)
+    {
+        if (!_cursors.Remove(path))
+        {
+            return false;
+        }
+
+        _removedFileKeys.Add(GetFileKey(path));
+        _checkpointDirty = true;
+        return true;
     }
 
     private static bool IsUnderRoot(string path, string root)

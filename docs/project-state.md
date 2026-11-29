@@ -24,7 +24,7 @@ This file is the compact recovery point for new tasks.
 - Release status: public pre-release
 - Windows CI: green for remote `main` at
   `cd20f2f0044cab43a7d3bafc73eb089a4a8a1504` (run `46258224900`)
-- Automated tests: 130 C# tests, 27 release-preflight assertions, 24
+- Automated tests: 134 C# tests, 27 release-preflight assertions, 24
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
@@ -59,6 +59,9 @@ This file is the compact recovery point for new tasks.
 - Untrusted session, turn, model, provider, timestamp, and Token values are
   bounded before retention; session counts, usage keys, dedupe keys, parser
   contexts, turn models, and checkpoint entries have hard limits.
+- UI snapshot ordering is isolated from display sequence assignment; monitor
+  reads observe stop cancellation, watcher deletion shares checkpoint cleanup,
+  and checkpoint save failures are counted for diagnostics.
 - Agent guidance uses one authoritative contract, an explicit worktree lease,
   separated runtime/development privacy boundaries, exact-SHA release gates, and
   a self-contained packet for independent Claude/GPT review.

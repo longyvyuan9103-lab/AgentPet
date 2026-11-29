@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _bubbleTimer;
     private readonly DispatcherTimer _presenceTimer;
     private readonly PetViewModel _viewModel = new();
+    private readonly SnapshotSequenceState _sequenceState = new();
     private AgentPetSettings _settings;
     private bool _allowClose;
     private bool _bubbleOpen;
@@ -36,8 +37,6 @@ public partial class MainWindow : Window
     private bool _claudeDesktopVisible;
     private bool _communityArtVisible;
     private string? _selectedAgentKey;
-    private long _lastSnapshotSequence = -1;
-    private long _displaySequence;
     private WpfPoint _pointerStart;
     private WpfPoint _pointerScreenStart;
     private double _windowStartLeft;
@@ -187,12 +186,11 @@ public partial class MainWindow : Window
 
     private void ApplySnapshot(PetSnapshot snapshot)
     {
-        if (snapshot.Sequence <= _lastSnapshotSequence)
+        if (!_sequenceState.TryAcceptMonitorSequence(snapshot.Sequence))
         {
             return;
         }
 
-        _lastSnapshotSequence = snapshot.Sequence;
         _lastMonitorSnapshot = snapshot;
         ApplyEffectiveSnapshot();
     }
@@ -260,12 +258,7 @@ public partial class MainWindow : Window
             };
         }
 
-        if (!force && snapshot.Sequence < _lastSnapshot?.Sequence)
-        {
-            return;
-        }
-
-        snapshot = snapshot with { Sequence = ++_displaySequence };
+        snapshot = snapshot with { Sequence = _sequenceState.NextDisplaySequence() };
         _lastSnapshot = snapshot;
         _viewModel.Apply(snapshot, _settings);
         ApplyPetVisual(snapshot);

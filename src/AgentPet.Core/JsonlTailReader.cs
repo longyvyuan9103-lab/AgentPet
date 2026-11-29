@@ -13,7 +13,8 @@ public static class JsonlTailReader
         string path,
         long offset,
         int bufferSize = 64 * 1024,
-        int maxLineBytes = 1024 * 1024)
+        int maxLineBytes = 1024 * 1024,
+        CancellationToken cancellationToken = default)
     {
         var lines = new List<string>();
         var result = VisitCompleteLines(
@@ -21,7 +22,8 @@ public static class JsonlTailReader
             offset,
             (line, _) => lines.Add(line),
             bufferSize,
-            maxLineBytes);
+            maxLineBytes,
+            cancellationToken);
         return result with { Lines = lines };
     }
 
@@ -30,9 +32,11 @@ public static class JsonlTailReader
         long offset,
         Action<string, long> onLine,
         int bufferSize = 64 * 1024,
-        int maxLineBytes = 1024 * 1024)
+        int maxLineBytes = 1024 * 1024,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(onLine);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!File.Exists(path))
         {
             return new TailReadResult([], 0);
@@ -61,6 +65,7 @@ public static class JsonlTailReader
         int read;
         while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             for (var index = 0; index < read; index++)
             {
                 var value = buffer[index];

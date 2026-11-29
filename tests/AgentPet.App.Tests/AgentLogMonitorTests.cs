@@ -926,6 +926,38 @@ public sealed class AgentLogMonitorTests
     }
 
     [Fact]
+    public async Task Checkpoint_WatcherDeletionIsPrunedOnShutdown()
+    {
+        var directory = CreateSandbox();
+        try
+        {
+            var logPath = Path.Combine(directory, "codex", "sessions", "session.jsonl");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            File.WriteAllText(logPath, BuildCodexLog("response-1", 120));
+            var options = BuildOptions(directory);
+            var monitor = new AgentLogMonitor(options);
+            var initialSnapshot = new TaskCompletionSource<PetSnapshot>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            monitor.SnapshotChanged += (_, snapshot) =>
+                initialSnapshot.TrySetResult(snapshot);
+            monitor.Start();
+            await initialSnapshot.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            File.Delete(logPath);
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            monitor.Dispose();
+
+            var state = new MonitorStateStore(options.StatePath!).Load();
+            Assert.Empty(state.FileOffsets);
+            Assert.Empty(state.FileFingerprints);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Checkpoint_DeletedThenRecreatedPathPersistsNewCursor()
     {
         var directory = CreateSandbox();
@@ -948,6 +980,30 @@ public sealed class AgentLogMonitorTests
             var state = new MonitorStateStore(options.StatePath!).Load();
             Assert.Single(state.FileOffsets);
             Assert.Single(state.FileFingerprints);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task CheckpointSaveFailure_IsCounted()
+    {
+        var directory = CreateSandbox();
+        try
+        {
+            var blockedStatePath = Path.Combine(directory, "state-as-directory");
+            Directory.CreateDirectory(blockedStatePath);
+            var options = BuildOptions(directory) with
+            {
+                StatePath = blockedStatePath,
+            };
+
+            using var monitor = new AgentLogMonitor(options);
+            _ = await monitor.RefreshAsync();
+
+            Assert.True(monitor.CheckpointSaveFailureCount > 0);
         }
         finally
         {
