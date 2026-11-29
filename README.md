@@ -9,9 +9,8 @@ click-to-open-bubble presentation of the MIT-licensed DeepSeek Whale Pet.
 ## Identity and development disclosure
 
 `SessionPaws` is the current source, executable, package, and local-state
-identity. The GitHub repository, existing tags, and the published
-`v0.1.0-alpha.1` Release still use `AgentPet` until the repository rename is
-performed as a coordinated external operation.
+identity. The public GitHub repository is also named `SessionPaws`. Historical
+tags and Releases that use `AgentPet` remain unchanged as migration records.
 
 On 2026-11-29, the project approved `SessionPaws` as its public identity: a
 local-first status monitor and desktop companion for AI coding agents. Existing
@@ -180,10 +179,9 @@ manual verification, is recorded from
 
 The first public build is an alpha. Download the ZIP from GitHub Releases,
 extract it to a local folder, and run the launcher included in that release.
-The published `v0.1.0-alpha.1` archive still uses the historical `AgentPet`
-file names; packages produced from this source use `SessionPaws` names.
-The current source version is `0.1.0-alpha.2`; it remains unpublished until
-the corresponding GitHub Release and asset verification are completed.
+The current SessionPaws Release is `v0.1.0-alpha.2` and uses the
+`SessionPaws-0.1.0-alpha.2-win-x64.zip` package. The historical
+`v0.1.0-alpha.1` archive retains its original AgentPet names.
 
 The app stores local settings and checkpoints under
 `%LOCALAPPDATA%\SessionPaws`. A first SessionPaws startup copies an existing

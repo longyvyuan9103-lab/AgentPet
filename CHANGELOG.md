@@ -2,9 +2,9 @@
 
 All notable changes to this project will be documented here.
 
-## Unreleased
+## 0.1.0-alpha.2 - 2026-11-29
 
-- Prepared the `0.1.0-alpha.2` SessionPaws release candidate with migrated
+- Released the `0.1.0-alpha.2` SessionPaws package with migrated
   local state, validated test dependencies, bounded skin resources, corrected
   Codex cost classification, and canonical versioned ZIP roots.
 - Fixed UI snapshot ordering, added monitor cancellation and watcher deletion
