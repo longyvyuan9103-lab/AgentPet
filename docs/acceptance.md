@@ -1,5 +1,17 @@
 # Acceptance checklist
 
+Status labels used by `docs/project-state.md`:
+
+- Implemented: the behavior exists in source.
+- Automated verified: regression tests pass.
+- Manually verified: the documented manual procedure passed.
+- Environment verified: the behavior passed on the documented target environment.
+- Blocked: required verification cannot currently be performed.
+- Waived: the user approved a documented exception.
+
+Do not describe a feature as fully accepted while its required manual or
+environment verification remains open.
+
 ## Phase 0
 
 - [x] Solution builds with zero warnings.

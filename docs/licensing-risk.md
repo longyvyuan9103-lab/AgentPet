@@ -21,3 +21,7 @@ default application skin.
 
 Until this check is closed, these assets are treated as development assets and
 must not be presented as official Anthropic, DeepSeek, or OpenAI mascots.
+
+The release evidence must list the packaged archive contents and confirm that
+community-skin files are absent unless this provenance gate is explicitly
+closed in `docs/project-state.md`.

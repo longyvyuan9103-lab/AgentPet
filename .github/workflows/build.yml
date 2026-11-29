@@ -32,3 +32,19 @@ jobs:
 
       - name: Test
         run: dotnet test AgentPet.sln --no-build --no-restore
+
+      - name: Release preflight regression tests
+        shell: pwsh
+        run: ./tests/release-check.Tests.ps1
+
+      - name: Worktree lease regression tests
+        shell: pwsh
+        run: ./tests/worktree-lease.Tests.ps1
+
+      - name: Guidance consistency tests
+        shell: pwsh
+        run: ./tests/guidance-check.Tests.ps1
+
+      - name: Guidance consistency check
+        shell: pwsh
+        run: ./scripts/guidance-check.ps1 -RequireReleasedLease
