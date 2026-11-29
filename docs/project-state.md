@@ -11,9 +11,9 @@ This file is the compact recovery point for new tasks.
   guidance, and lease automation have dedicated PowerShell regression suites.
 - Manual/environment verification: several GUI, mixed-DPI, performance, live
   rotation, and provider-billing gates remain open.
-- Release: `v0.1.0-alpha.1` is published. The feature branch contains the
-  guidance and automation hardening candidate; the latest pushed SHA must have
-  a green remote CI run before merge.
+- Release: `v0.1.0-alpha.1` is published. `main` contains the merged governance
+  and automation hardening; the security refinement branch remains subject to
+  local and remote CI before merge.
 
 ## Release
 
@@ -22,8 +22,8 @@ This file is the compact recovery point for new tasks.
 - Release: https://github.com/longyvyuan9103-lab/AgentPet/releases/tag/v0.1.0-alpha.1
 - Tag target: `c3732111d7622f1c1db518d03fb86db1ff7fd344`
 - Release status: public pre-release
-- Windows CI: green for remote `main` at `c3732111d7622f1c1db518d03fb86db1ff7fd344`
-- Automated tests: 102 C# tests, 27 release-preflight assertions, 24
+- Windows CI: green for remote `main` at `8964a47fecdf8c6a0e75f83eee60662a1cf9db10`
+- Automated tests: 117 C# tests, 27 release-preflight assertions, 24
   worktree-lease assertions, and 9 guidance-consistency assertions
 - Release ZIP SHA-256:
   `dd37ddf667d4b94d090c5cd880d8d64dcf2a3ab2d44656acdc8041b8bed872ca`
@@ -50,6 +50,11 @@ This file is the compact recovery point for new tasks.
 - Guidance validation checks current working-tree changes independently of
   checkout depth, skips tip-commit whitespace validation only when parent
   history is unavailable, and CI fetches full history for the stricter check.
+- Checkpoint loading validates required collections and entries, archives
+  unsupported versions and malformed schemas, and refuses to overwrite a file
+  that could not be archived.
+- Diagnostics redact filesystem paths and exception messages, report only
+  source availability, and remove automatically generated temporary state.
 - Agent guidance uses one authoritative contract, an explicit worktree lease,
   separated runtime/development privacy boundaries, exact-SHA release gates, and
   a self-contained packet for independent Claude/GPT review.
@@ -106,9 +111,9 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 - GitHub Topics have not yet been saved successfully.
 - Early Git history contains a placeholder author and a public Gmail address.
 - The machine has .NET runtimes but no permanent .NET 8 SDK.
-- The second-round Claude/GPT findings were reconciled locally; a targeted
-  confirmation review remains, and the latest pushed candidate must pass remote
-  CI before merge.
+- The current Codex, GPT, and Claude review identifies remaining input-bound,
+  monitoring-lifecycle, skin-resource, accounting, dependency, and migration
+  work after the checkpoint and diagnostics fixes on the refinement branch.
 - Structural guidance checks cannot detect arbitrary natural-language policy
   contradictions; semantic review remains required.
 - Provider balance credentials and user-consent handling require product design
@@ -121,15 +126,17 @@ Move it only after installing a system .NET 8 SDK and updating GitHub Desktop.
 
 ## Next priorities
 
-1. Finish repo metadata and decide whether to clean early commit authors.
-2. Push the feature branch, open a pull request, and run the targeted
-   confirmation review before merge.
-3. Verify the release preflight and guidance checks in GitHub CI, then integrate
-   the full gate into a protected release workflow.
-4. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
-5. Reconcile one real usage day with APINebula/DeepSeek billing.
-6. Complete performance and high-DPI/manual acceptance gates.
-7. Add installer, updater, code signing, and release automation.
+1. Complete and verify the current checkpoint and diagnostics hardening branch.
+2. Bound untrusted metadata and token values, then fix UI sequence and monitor
+   lifecycle reliability.
+3. Close test dependency advisories and align skin/release documentation with
+   runtime behavior.
+4. Implement SessionPaws identity, state migration, and public AI-assisted
+   development disclosure.
+5. Complete Phase 1 Hooks with backup, idempotency, fast-fail, and rollback.
+6. Reconcile one real usage day with APINebula/DeepSeek billing.
+7. Complete performance and high-DPI/manual acceptance gates.
+8. Add installer, updater, code signing, and release automation.
 
 ## New-task prompt
 
