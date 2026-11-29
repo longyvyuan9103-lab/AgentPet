@@ -893,6 +893,50 @@ public sealed class AgentLogMonitorTests
         }
     }
 
+    [Fact]
+    public void Dispose_IsIdempotentAndRejectsFurtherWork()
+    {
+        var directory = CreateSandbox();
+        try
+        {
+            var monitor = new AgentLogMonitor(BuildOptions(directory));
+            monitor.Dispose();
+            monitor.Dispose();
+
+            Assert.Throws<ObjectDisposedException>(() => monitor.Start());
+            Assert.Throws<ObjectDisposedException>(() =>
+            {
+                _ = monitor.RefreshAsync();
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SnapshotSubscriberFailure_DoesNotFailRefresh()
+    {
+        var directory = CreateSandbox();
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "codex", "sessions"));
+            Directory.CreateDirectory(Path.Combine(directory, "claude", "projects"));
+            using var monitor = new AgentLogMonitor(BuildOptions(directory));
+            monitor.SnapshotChanged += (_, _) =>
+                throw new InvalidOperationException("subscriber failure");
+
+            var snapshot = await monitor.RefreshAsync();
+
+            Assert.True(snapshot.Sequence > 0);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static AgentLogMonitorOptions BuildOptions(string directory) =>
         new(
             Path.Combine(directory, "codex", "sessions"),

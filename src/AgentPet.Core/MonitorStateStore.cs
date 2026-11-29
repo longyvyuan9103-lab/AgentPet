@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security;
 
 namespace AgentPet.Core;
 
@@ -46,6 +47,10 @@ public sealed class MonitorStateStore
         {
             return new MonitoringCheckpoint();
         }
+        catch (SecurityException)
+        {
+            return new MonitoringCheckpoint();
+        }
     }
 
     public void Save(MonitoringCheckpoint checkpoint)
@@ -58,20 +63,27 @@ public sealed class MonitorStateStore
         }
 
         var temporaryPath = $"{_path}.{Environment.ProcessId}.tmp";
-        var json = JsonSerializer.Serialize(checkpoint, JsonOptions);
-        using (var stream = new FileStream(
-                   temporaryPath,
-                   FileMode.Create,
-                   FileAccess.Write,
-                   FileShare.None))
-        using (var writer = new StreamWriter(stream))
+        try
         {
-            writer.Write(json);
-            writer.Flush();
-            stream.Flush(flushToDisk: true);
-        }
+            var json = JsonSerializer.Serialize(checkpoint, JsonOptions);
+            using (var stream = new FileStream(
+                       temporaryPath,
+                       FileMode.Create,
+                       FileAccess.Write,
+                       FileShare.None))
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
 
-        File.Move(temporaryPath, _path, overwrite: true);
+            File.Move(temporaryPath, _path, overwrite: true);
+        }
+        finally
+        {
+            TryDeleteTemporaryFile(temporaryPath);
+        }
     }
 
     private void TryArchiveCorruptFile()
@@ -87,6 +99,27 @@ public sealed class MonitorStateStore
         {
             // The monitor can recover with a new state; preserving the corrupt
             // file is best effort.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Read-only or protected state directories fall back to memory.
+        }
+        catch (SecurityException)
+        {
+            // Protected state directories fall back to memory.
+        }
+    }
+
+    private static void TryDeleteTemporaryFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            // Cleanup is best effort after a failed atomic replacement.
         }
     }
 }

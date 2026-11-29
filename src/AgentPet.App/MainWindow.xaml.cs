@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Security;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -55,12 +56,12 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromSeconds(5),
         };
-        _bubbleTimer.Tick += (_, _) => HideBubble();
+        _bubbleTimer.Tick += BubbleTimer_Tick;
         _presenceTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(2),
         };
-        _presenceTimer.Tick += (_, _) => RefreshClaudeDesktopPresence();
+        _presenceTimer.Tick += PresenceTimer_Tick;
         _settings = _settingsStore.Load();
         DataContext = _viewModel;
         ApplySettings();
@@ -101,8 +102,22 @@ public partial class MainWindow : Window
         {
             if (dialog.ShowDialog() == true)
             {
-                _settings = dialog.SavedSettings.Normalize();
-                _settingsStore.Save(_settings);
+                var savedSettings = dialog.SavedSettings.Normalize();
+                try
+                {
+                    _settingsStore.Save(savedSettings);
+                    _settings = savedSettings;
+                }
+                catch (Exception exception) when (IsRecoverableStorageException(exception))
+                {
+                    _settings = originalSettings;
+                    System.Windows.MessageBox.Show(
+                        this,
+                        "设置保存失败。请检查本地应用数据目录是否可写，然后重试。",
+                        "AgentPet 设置",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
             }
             else
             {
@@ -127,8 +142,11 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _bubbleTimer.Stop();
+        _bubbleTimer.Tick -= BubbleTimer_Tick;
         _presenceTimer.Stop();
-        _monitor.Stop();
+        _presenceTimer.Tick -= PresenceTimer_Tick;
+        _monitor.SnapshotChanged -= Monitor_SnapshotChanged;
+        _monitor.Dispose();
         base.OnClosed(e);
     }
 
@@ -157,6 +175,16 @@ public partial class MainWindow : Window
         ApplySnapshot(snapshot);
     }
 
+    private void BubbleTimer_Tick(object? sender, EventArgs e)
+    {
+        HideBubble();
+    }
+
+    private void PresenceTimer_Tick(object? sender, EventArgs e)
+    {
+        RefreshClaudeDesktopPresence();
+    }
+
     private void ApplySnapshot(PetSnapshot snapshot)
     {
         if (snapshot.Sequence <= _lastSnapshotSequence)
@@ -180,6 +208,13 @@ public partial class MainWindow : Window
         _claudeDesktopVisible = visible;
         ApplyEffectiveSnapshot(force: true);
     }
+
+    private static bool IsRecoverableStorageException(Exception exception) =>
+        exception is IOException or
+            UnauthorizedAccessException or
+            SecurityException or
+            ArgumentException or
+            NotSupportedException;
 
     private void ApplyEffectiveSnapshot(bool force = false)
     {

@@ -1,4 +1,5 @@
 using System.Threading;
+using System.IO;
 using System.Windows;
 
 namespace AgentPet.App;
@@ -20,35 +21,47 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        _singleInstanceMutex = new Mutex(
-            initiallyOwned: true,
-            name: @"Local\AgentPet.SingleInstance",
-            createdNew: out var createdNew);
-        if (!createdNew)
+        try
         {
-            TrySignalExistingInstance();
-            Shutdown();
-            return;
-        }
+            _singleInstanceMutex = new Mutex(
+                initiallyOwned: true,
+                name: @"Local\AgentPet.SingleInstance",
+                createdNew: out var createdNew);
+            if (!createdNew)
+            {
+                TrySignalExistingInstance();
+                Shutdown();
+                return;
+            }
 
-        _ownsMutex = true;
-        _showEvent = new EventWaitHandle(
-            initialState: false,
-            EventResetMode.AutoReset,
-            ShowEventName);
-        _exitEvent = new EventWaitHandle(
-            initialState: false,
-            EventResetMode.ManualReset,
-            ExitEventName);
-        _activationTask = Task.Run(ListenForActivation);
-        _mainWindow = new MainWindow();
-        _trayIconService = new TrayIconService(
-            showPet: () => Dispatcher.Invoke(_mainWindow.ShowAndActivate),
-            refresh: () => Dispatcher.Invoke(_mainWindow.RefreshNow),
-            settings: () => Dispatcher.Invoke(_mainWindow.OpenSettings),
-            exit: () => Dispatcher.Invoke(_mainWindow.ExitApplication));
-        _mainWindow.Closed += (_, _) => Shutdown();
-        _mainWindow.Show();
+            _ownsMutex = true;
+            _showEvent = new EventWaitHandle(
+                initialState: false,
+                EventResetMode.AutoReset,
+                ShowEventName);
+            _exitEvent = new EventWaitHandle(
+                initialState: false,
+                EventResetMode.ManualReset,
+                ExitEventName);
+            _activationTask = Task.Run(ListenForActivation);
+            _mainWindow = new MainWindow();
+            _trayIconService = new TrayIconService(
+                showPet: () => Dispatcher.Invoke(_mainWindow.ShowAndActivate),
+                refresh: () => Dispatcher.Invoke(_mainWindow.RefreshNow),
+                settings: () => Dispatcher.Invoke(_mainWindow.OpenSettings),
+                exit: () => Dispatcher.Invoke(_mainWindow.ExitApplication));
+            _mainWindow.Closed += (_, _) => Shutdown();
+            _mainWindow.Show();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            System.Windows.MessageBox.Show(
+                $"AgentPet 启动失败。\n\n请检查本地设置和日志目录是否可访问，然后重试。\n\n{exception.GetType().Name}",
+                "AgentPet 启动失败",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -58,7 +71,7 @@ public partial class App : System.Windows.Application
         {
             _activationTask?.Wait(TimeSpan.FromMilliseconds(500));
         }
-        catch (AggregateException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // Shutdown must continue even if the listener was already exiting.
         }
@@ -90,6 +103,10 @@ public partial class App : System.Windows.Application
         {
             // Another user's instance must not be controlled.
         }
+        catch (IOException)
+        {
+            // A disappearing event handle should not block startup.
+        }
     }
 
     private void ListenForActivation()
@@ -107,7 +124,7 @@ public partial class App : System.Windows.Application
                 Dispatcher.BeginInvoke(() => _mainWindow?.ShowAndActivate());
             }
         }
-        catch (ObjectDisposedException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // Normal shutdown.
         }

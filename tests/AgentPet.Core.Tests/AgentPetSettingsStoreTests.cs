@@ -61,4 +61,29 @@ public sealed class AgentPetSettingsStoreTests
             }
         }
     }
+
+    [Fact]
+    public void Save_WhenReplacementFails_RemovesTemporaryFile()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"agentpet-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "settings.json");
+        try
+        {
+            Directory.CreateDirectory(path);
+            var store = new AgentPetSettingsStore(path);
+
+            var exception = Record.Exception(() => store.Save(new AgentPetSettings()));
+
+            Assert.NotNull(exception);
+            Assert.True(exception is IOException or UnauthorizedAccessException);
+            Assert.Empty(Directory.EnumerateFiles(directory, "*.tmp"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
 }

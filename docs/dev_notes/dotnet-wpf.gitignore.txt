@@ -1,0 +1,61 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+AppPackages/
+BundleArtifacts/
+
+# Visual Studio and .NET user state
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.DotSettings.user
+
+# Test and coverage output
+[Tt]est[Rr]esults/
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+
+# Logs and crash artifacts
+*.log
+*.binlog
+*.dmp
+*.stackdump
+
+# Generated and intermediate files
+*.tmp
+*.tmp_proj
+*.pdb
+*.cache
+*.cachefile
+*_wpftmp.csproj
+Generated\ Files/
+
+# IDE state
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Package and signing secrets
+*.nupkg
+*.snupkg
+*.pfx
+*.snk
+*.publishsettings
+.env
+.env.*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
