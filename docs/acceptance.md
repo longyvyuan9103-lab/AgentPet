@@ -58,11 +58,14 @@ environment verification remains open.
 - [x] Verify deleted in-process files are pruned and deleted/recreated paths get
   a new cursor.
 - [x] Verify that continuous writes still update state within two seconds.
-- [x] Verify the single-instance lock.
+- [x] Verify the single-instance lock. Evidence:
+  `work/collab/current-review.md` records the two-instance result.
 - [x] Show recent active session metadata in the non-GUI diagnostics tool.
 - [x] Diagnostics defaults to isolated state and reports a per-agent split.
 - [x] Record first-run historical parse time, peak working set, and checkpoint
-  size on the target machine.
+  size on the target machine. Evidence in `work/collab/current-review.md`:
+  29 Codex files and five Claude files completed in 2.31 seconds, with 83.1 MB
+  peak working set and a 278.7 KB checkpoint.
 
 ## Phase 1
 
@@ -75,7 +78,8 @@ environment verification remains open.
 
 ## Manual performance thresholds
 
-These are Phase 0 release gates for the visible WPF process:
+These are Phase 0 acceptance gates for the visible WPF process. The existence
+of a public alpha does not waive or close them:
 
 - Idle for five minutes: average CPU below 1% of one core.
 - Ten synthetic log lines per second for five minutes: average CPU below 5% of

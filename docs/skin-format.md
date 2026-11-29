@@ -1,40 +1,55 @@
 # Skin format
 
-Skins are declarative ZIP packages. Executables, scripts, HTML, and automatic
-downloads are not permitted.
+This document describes the loader that exists in the current alpha. User-facing
+skin import is not implemented, and ZIP packages are not currently supported.
+The earlier ZIP/spritesheet format remains a future design and must not be
+presented as an available feature.
 
-## Required files
+The current optional development loader reads fixed directories under
+`skins/Optional`. The bundled runtime mappings are:
 
 ```text
-manifest.json
-license.json
-spritesheet.png
-preview.png
+skins/Optional/deepseek-whale/
+skins/Optional/claude-warm/
 ```
 
-## Required states
+Each directory must contain:
 
-- `idle`
-- `thinking`
-- `working`
-- `waiting`
-- `done`
-- `error`
-- `limit`
+```text
+skin.json
+LICENSE.txt
+```
 
-Each state identifies a sprite-sheet row, frame count, and frames per second.
-All seven Phase 0 states are required.
+`skin.json` is a declarative manifest:
 
-Validation limits must include:
+```json
+{
+  "id": "deepseek-whale",
+  "displayName": "DeepSeek Whale",
+  "license": "MIT",
+  "source": "https://example.invalid/source",
+  "images": {
+    "default": "default.png",
+    "thinking": "thinking.png",
+    "done": "done.png",
+    "error": "error.png"
+  }
+}
+```
 
-- frame count from 1 to 64;
-- FPS from 1 to 60;
-- non-negative row numbers within the sprite sheet;
-- bounded image and extracted-package sizes;
-- ZIP path traversal rejection.
+Required image states are `default`, `done`, and `error`. Optional image states
+fall back to `default`. Images must be relative PNG paths that remain inside the
+skin directory. Manifests, licenses, and images are declarative data; scripts,
+executables, HTML, and automatic downloads are never loaded.
+
+Current validation rejects missing required states, rooted or parent-traversing
+paths, non-PNG images, missing files, and malformed JSON. Resource-size,
+pixel-dimension, and reparse-point hardening remains required before enabling
+user-installed skins.
 
 ## Licensing
 
-Every distributed skin must include a redistribution-compatible license,
+Every optional skin must include a redistribution-compatible `LICENSE.txt`,
 author attribution, source URL, and modification notes. Internet availability
-alone is not permission to redistribute.
+alone is not permission to redistribute. Community skins remain excluded from
+official Release output while provenance review is open.

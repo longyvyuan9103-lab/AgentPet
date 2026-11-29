@@ -1,7 +1,8 @@
 # Agent guidance review packet
 
 Snapshot date: 2026-11-29 Asia/Shanghai
-Revision status: reconciled after independent Claude and GPT review.
+Revision status: aligned with `main@cd20f2f` after independent Claude and GPT
+review.
 
 This packet is for independent Claude and GPT review of AgentPet's agent
 instructions. Review the guidance, not the product implementation. Do not modify
@@ -9,20 +10,22 @@ files or assume permission to commit, push, tag, configure tools, or release.
 
 ## Project goal
 
-AgentPet is a local-first Windows desktop pet for Codex and Claude Code. It
-shows the active agent, model, activity, and locally estimated usage without
-persisting conversation content. It targets Windows 10/11 x64 and must remain
-metadata-only, privacy-preserving, low-resource, and mechanically reversible
-where it touches user configuration.
+AgentPet is the current identity of a local-first status monitor and desktop
+companion for Codex and Claude Code. `SessionPaws` is the approved future public
+identity. It shows the active agent, model, activity, and locally estimated
+usage without persisting conversation content. It targets Windows 10/11 x64 and
+must remain metadata-only, privacy-preserving, low-resource, and mechanically
+reversible where it touches user configuration.
 
 ## Current phase
 
 - `v0.1.0-alpha.1` is published as a GitHub pre-release.
 - Phase 0 code, Windows CI, packaging, and installation are implemented.
-- Release, worktree-lease, and guidance automation is implemented locally with
-  24, 24, and 7 PowerShell regression assertions respectively; the existing 102
-  C# tests remain the product regression suite.
-- The local release-preflight changes are not committed or remotely verified.
+- Release, worktree-lease, and guidance automation has 27, 24, and 9 PowerShell
+  regression assertions respectively; the existing 117 C# tests remain the
+  product regression suite.
+- Remote Windows CI is green for `main@cd20f2f`.
+- Checkpoint semantic recovery and diagnostics privacy hardening are merged.
 - Phase 1 Hooks, quota APIs, billing reconciliation, installer, updater, and
   code signing remain incomplete.
 
