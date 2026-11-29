@@ -65,7 +65,7 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
-# AgentPet local verification output
+# SessionPaws local verification output
 work/diagnostics-*/
 work/*.json
 work/*.png
@@ -436,10 +436,10 @@ test-results/
 # Mac bundle stuff
 *.dmg
 *.app
-!src/AgentPet.App/
-!src/AgentPet.App/**
-/src/AgentPet.App/bin/
-/src/AgentPet.App/obj/
+!src/SessionPaws.App/
+!src/SessionPaws.App/**
+/src/SessionPaws.App/bin/
+/src/SessionPaws.App/obj/
 
 # content below from: https://github.com/github/gitignore/blob/master/Global/macOS.gitignore
 # General

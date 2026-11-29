@@ -1,13 +1,13 @@
 param(
     [string]$SourceDirectory = (
-        Join-Path $PSScriptRoot "..\src\AgentPet.App\Assets\Whale"
+        Join-Path $PSScriptRoot "..\src\SessionPaws.App\Assets\Whale"
     )
 )
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing.Common
 
-if (-not ("AgentPetSkinRecolorer" -as [type])) {
+if (-not ("SessionPawsSkinRecolorer" -as [type])) {
     $drawingReferences = @(
         [System.Drawing.Bitmap].Assembly.Location
         [System.Drawing.Bitmap].Assembly.GetReferencedAssemblies() |
@@ -27,7 +27,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-public static class AgentPetSkinRecolorer
+public static class SessionPawsSkinRecolorer
 {
     public static void Recolor(string sourcePath, string targetPath)
     {
@@ -175,7 +175,7 @@ $files = @(
 )
 
 foreach ($file in $files) {
-    [AgentPetSkinRecolorer]::Recolor(
+    [SessionPawsSkinRecolorer]::Recolor(
         (Join-Path $SourceDirectory $file.Source),
         (Join-Path $SourceDirectory $file.Target)
     )

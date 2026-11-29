@@ -8,7 +8,7 @@ settings by itself.
 Description:
 
 ```text
-AgentPet (planned rename: SessionPaws) — Local-first status monitor and desktop
+SessionPaws (repository: AgentPet) — Local-first status monitor and desktop
 companion for Codex and Claude Code. 本地优先的 AI 编程代理状态监视桌宠。
 ```
 
@@ -48,3 +48,7 @@ reviewed implementation before the GitHub repository is renamed.
 
 Keep historical tags and Releases unchanged. Use GitHub's repository rename
 redirect rather than rewriting Git history.
+
+The source-side identity migration is independent of the external repository
+rename. Until the GitHub owner renames the repository, public links and the
+existing alpha Release continue to use the `AgentPet` URL.

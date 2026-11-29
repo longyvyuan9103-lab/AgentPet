@@ -24,7 +24,7 @@ pwsh scripts/package.ps1 -Version 0.1.0-alpha.1
 The equivalent direct command is:
 
 ```powershell
-dotnet publish src/AgentPet.App/AgentPet.App.csproj `
+dotnet publish src/SessionPaws.App/SessionPaws.App.csproj `
   -c Release `
   -r win-x64 `
   --self-contained true `
@@ -40,8 +40,12 @@ dotnet publish src/AgentPet.App/AgentPet.App.csproj `
 The generated ZIP defaults to:
 
 ```text
-artifacts/package/AgentPet-<version>-win-x64.zip
+artifacts/package/SessionPaws-<version>-win-x64.zip
 ```
+
+Its top-level directory is `SessionPaws-<version>-win-x64/`. Extract that
+directory to an ordinary local folder and run `启动 SessionPaws.cmd` or
+`SessionPaws.App.exe` from inside it.
 
 It does not require a separate .NET runtime on the destination computer.
 

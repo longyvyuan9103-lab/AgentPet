@@ -23,18 +23,18 @@ $dotnet = if (Test-Path -LiteralPath $portableDotnet) {
 
 Push-Location $repoRoot
 try {
-    & $dotnet restore "AgentPet.sln" --configfile "NuGet.Config"
+    & $dotnet restore "SessionPaws.sln" --configfile "NuGet.Config"
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet restore failed."
     }
 
-    & $dotnet build "AgentPet.sln" --no-restore
+    & $dotnet build "SessionPaws.sln" --no-restore
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet build failed."
     }
 
     if (-not $SkipTests) {
-        & $dotnet test "AgentPet.sln" --no-build --no-restore
+        & $dotnet test "SessionPaws.sln" --no-build --no-restore
         if ($LASTEXITCODE -ne 0) {
             throw "dotnet test failed."
         }

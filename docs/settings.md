@@ -1,6 +1,6 @@
 # Settings
 
-AgentPet stores user preferences locally and applies them without restarting.
+SessionPaws stores user preferences locally and applies them without restarting.
 
 ## Appearance
 
@@ -60,5 +60,10 @@ still apply around the chosen line.
 - Right-click opens the context menu.
 - The tray menu exposes show, refresh, settings, and exit.
 
-Settings are saved atomically to `%LOCALAPPDATA%\AgentPet\settings.json`.
+Settings are saved atomically to `%LOCALAPPDATA%\SessionPaws\settings.json`.
 Unknown or invalid values are normalized to safe defaults.
+
+When that file does not exist, SessionPaws reads the historical
+`%LOCALAPPDATA%\AgentPet\settings.json` and attempts to copy the normalized
+settings to the new location. The old file is retained; a current SessionPaws
+settings file always takes precedence.

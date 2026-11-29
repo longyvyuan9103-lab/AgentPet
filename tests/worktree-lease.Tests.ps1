@@ -71,7 +71,7 @@ function Assert-True {
 function Get-LeaseFile {
     param([string]$Fixture)
 
-    Get-ChildItem -LiteralPath (Join-Path $Fixture ".git\agentpet-leases") `
+    Get-ChildItem -LiteralPath (Join-Path $Fixture ".git\sessionpaws-leases") `
         -Filter "*.lock" -File -ErrorAction SilentlyContinue |
         Select-Object -First 1
 }
@@ -154,12 +154,22 @@ try {
         "-AllowedPath", "src/amended.txt",
         "-AmendReason", "approved scope expansion")
     Assert-True ($result.ExitCode -eq 0) "lease amendment succeeds with a reason"
+    $result = Invoke-Lease -Fixture $fixture -Arguments @(
+        "-Action", "Amend",
+        "-TaskId", "amend-task",
+        "-Owner", "Codex",
+        "-AllowedPath", "src/second-amended.txt",
+        "-AmendReason", "second approved scope expansion")
+    Assert-True ($result.ExitCode -eq 0) "a second lease amendment succeeds with a reason" `
+        ($result.Output -join "`n")
     Set-Content -LiteralPath (Join-Path $fixture "src\amended.txt") -Value "amended"
+    Set-Content -LiteralPath (Join-Path $fixture "src\second-amended.txt") `
+        -Value "second amended"
     $result = Invoke-Lease -Fixture $fixture -Arguments @(
         "-Action", "Release",
         "-TaskId", "amend-task",
         "-Owner", "Codex")
-    Assert-True ($result.ExitCode -eq 0) "amended path is accepted at release"
+    Assert-True ($result.ExitCode -eq 0) "paths from both amendments are accepted at release"
 
     $fixture = New-Fixture
     $result = Invoke-Lease -Fixture $fixture -Arguments @(
@@ -235,7 +245,7 @@ try {
         "-RecoveryReason", "previous task confirmed stopped",
         "-PreviousOwnerConfirmedStopped")
     Assert-True ($result.ExitCode -eq 0) "documented expired takeover succeeds"
-    $archives = @(Get-ChildItem -LiteralPath (Join-Path $fixture ".git\agentpet-leases\archive") `
+    $archives = @(Get-ChildItem -LiteralPath (Join-Path $fixture ".git\sessionpaws-leases\archive") `
         -Filter "recovery-*.json" -File)
     Assert-True ($archives.Count -eq 1) "expired takeover writes a recovery archive"
 

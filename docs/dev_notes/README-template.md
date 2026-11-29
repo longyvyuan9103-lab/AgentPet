@@ -1,4 +1,4 @@
-# AgentPet
+# SessionPaws
 
 先说清楚：这是一个**零代码基础的大学生**用 AI（DeepSeek + Claude）一边许愿、一边报错、一边修出来的 Windows 桌宠。
 
@@ -14,9 +14,9 @@
 
 ## 下载与运行
 
-1. 从右侧 **Releases** 下载最新的 `AgentPet-*-win-x64.zip`。
+1. 从右侧 **Releases** 下载最新的 `SessionPaws-*-win-x64.zip`。
 2. 解压到一个普通文件夹，不要直接在压缩包里双击。
-3. 双击 `启动 AgentPet.cmd` 或 `AgentPet.App.exe`。
+3. 双击 `启动 SessionPaws.cmd` 或 `SessionPaws.App.exe`。
 4. Windows 如果弹出安全提示，请先确认文件来自本项目 Release。
 
 发布包是 `win-x64` 自包含版本，不需要额外安装 .NET Runtime。
@@ -30,20 +30,20 @@
 
 ## 数据与隐私
 
-AgentPet 只读取运行所需的本地元数据，不保存提示词、回答正文、源码、工具输出、API Key 或 Token 凭据。详细字段见 `docs/privacy-allowlist.md`。
+SessionPaws 只读取运行所需的本地元数据，不保存提示词、回答正文、源码、工具输出、API Key 或 Token 凭据。详细字段见 `docs/privacy-allowlist.md`。
 
 设置和检查点默认写入：
 
 ```text
-%LOCALAPPDATA%\AgentPet
+%LOCALAPPDATA%\SessionPaws
 ```
 
 ## 自己构建
 
 ```powershell
-dotnet restore AgentPet.sln --configfile NuGet.Config
-dotnet build AgentPet.sln --no-restore
-dotnet test AgentPet.sln --no-build --no-restore
+dotnet restore SessionPaws.sln --configfile NuGet.Config
+dotnet build SessionPaws.sln --no-restore
+dotnet test SessionPaws.sln --no-build --no-restore
 pwsh scripts/package.ps1
 ```
 
